@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { User } from "lucide-react";
 import Auth from "./Auth";
 import Admin from "./Admin";
+import Scrubber from "./Scrubber";
+import { clearScrubState } from "./scrub";
 
 type SessionUser = { id: number; email: string; role: string };
+type AppTab = "scrub" | "users";
 
 const bubbles = [
   { size: 10, top: "12%", left: "8%", duration: 18, delay: 0, path: "a" },
@@ -23,10 +26,32 @@ function viewFromHash(): "home" | "auth" {
   return hash === "login" || hash === "signup" ? "auth" : "home";
 }
 
+function Bubbles() {
+  return (
+    <div className="bubbles" aria-hidden="true">
+      {bubbles.map((b, i) => (
+        <span
+          key={i}
+          className={`bubble bubble-${b.path}`}
+          style={{
+            width: b.size,
+            height: b.size,
+            top: b.top,
+            left: b.left,
+            animationDuration: `${b.duration}s`,
+            animationDelay: `${b.delay}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<"home" | "auth">(viewFromHash);
+  const [tab, setTab] = useState<AppTab>("scrub");
 
   useEffect(() => {
     fetch("/api/me", { credentials: "include" })
@@ -57,11 +82,13 @@ function App() {
 
   function onLogin(u: SessionUser) {
     setUser(u);
+    setTab("scrub");
     window.location.hash = "";
     setView("home");
   }
 
   async function logout() {
+    clearScrubState();
     await fetch("/api/logout", { method: "POST", credentials: "include" });
     setUser(null);
     goHome();
@@ -74,20 +101,46 @@ function App() {
   if (user) {
     return (
       <main className="page page-app">
+        <Bubbles />
         <header className="app-bar">
-          <span className="app-brand">Preen</span>
+          <div className="app-brand-wrap">
+            <img
+              className="app-logo"
+              src="/preen-logo.png"
+              alt=""
+              width={419}
+              height={281}
+            />
+            <span className="app-brand">Preen</span>
+          </div>
+          {user.role === "admin" && (
+            <nav className="app-nav">
+              <button
+                type="button"
+                className={tab === "scrub" ? "app-nav-btn active" : "app-nav-btn"}
+                onClick={() => setTab("scrub")}
+              >
+                Scrub
+              </button>
+              <button
+                type="button"
+                className={tab === "users" ? "app-nav-btn active" : "app-nav-btn"}
+                onClick={() => setTab("users")}
+              >
+                Users
+              </button>
+            </nav>
+          )}
           <span className="app-user">{user.email}</span>
           <button type="button" className="btn-text" onClick={logout}>
             Log out
           </button>
         </header>
         <div className="app-body">
-          {user.role === "admin" ? (
+          {user.role === "admin" && tab === "users" ? (
             <Admin me={user} />
           ) : (
-            <p className="app-placeholder">
-              Scrubber comes next. You&apos;re signed in as {user.email}.
-            </p>
+            <Scrubber />
           )}
         </div>
       </main>
@@ -96,22 +149,7 @@ function App() {
 
   return (
     <main className="page">
-      <div className="bubbles" aria-hidden="true">
-        {bubbles.map((b, i) => (
-          <span
-            key={i}
-            className={`bubble bubble-${b.path}`}
-            style={{
-              width: b.size,
-              height: b.size,
-              top: b.top,
-              left: b.left,
-              animationDuration: `${b.duration}s`,
-              animationDelay: `${b.delay}s`,
-            }}
-          />
-        ))}
-      </div>
+      <Bubbles />
 
       {view === "home" ? (
         <div className="hero">

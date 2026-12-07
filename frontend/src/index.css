@@ -429,26 +429,71 @@ body {
 }
 
 .page-app {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
   padding: 0;
   min-height: 100vh;
+  overflow: hidden;
 }
 
 .app-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.5rem;
+  gap: 1.15rem;
+  padding: 1.35rem 1.85rem;
   border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.app-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.app-logo {
+  width: 4.75rem;
+  height: auto;
+  border-radius: 0.75rem;
 }
 
 .app-brand {
   font-family: var(--font-brand);
-  font-size: 1.5rem;
+  font-size: 2.55rem;
   font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.app-nav {
+  display: flex;
+  gap: 0.35rem;
+  margin-left: 0.5rem;
+}
+
+.app-nav-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.app-nav-btn.active,
+.app-nav-btn:hover {
+  color: var(--ink);
+  background: var(--line);
 }
 
 .app-user {
@@ -476,8 +521,10 @@ body {
 }
 
 .app-body {
+  position: relative;
+  z-index: 1;
   padding: 1.5rem;
-  width: min(100%, 40rem);
+  width: min(100%, 48rem);
   margin: 0 auto;
 }
 
@@ -485,6 +532,170 @@ body {
   color: var(--muted);
   font-size: 1.05rem;
   line-height: 1.5;
+}
+
+.scrub-intro {
+  text-align: center;
+  margin: 0.5rem auto 2rem;
+  max-width: 28rem;
+}
+
+.scrub-title {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-brand);
+  font-size: clamp(2.1rem, 5vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.scrub-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.02rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.scrub-drop {
+  border: 1.5px dashed var(--line);
+  border-radius: 0.85rem;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.scrub-drop p {
+  margin: 0 0 0.85rem;
+}
+
+.scrub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  margin: 0.85rem 0 1.25rem;
+}
+
+.scrub-file {
+  cursor: pointer;
+}
+
+.scrub-btn {
+  gap: 0.45rem;
+}
+
+.scrub-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.scrub-btn-soap {
+  width: 1.85rem;
+  height: auto;
+  display: block;
+  flex-shrink: 0;
+  margin-block: -0.2rem;
+}
+
+.scrub-btn:not(:disabled):hover .scrub-btn-soap {
+  transform: rotate(-8deg) scale(1.06);
+  transition: transform 0.15s ease;
+}
+
+.clear-btn {
+  gap: 0.45rem;
+}
+
+.scrub-label {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.scrub-input {
+  appearance: none;
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--bg);
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.scrub-input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.scrub-heading {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.scrub-out {
+  margin: 0;
+  padding: 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  background: #fafafa;
+}
+
+.scrub-mark {
+  background: color-mix(in srgb, var(--chick) 55%, white);
+  color: var(--ink);
+  padding: 0.05em 0.2em;
+  border-radius: 0.25rem;
+}
+
+.scrub-map-note {
+  margin: -0.15rem 0 0.75rem;
+  font-size: 0.88rem;
+  color: color-mix(in srgb, var(--ink) 55%, white);
+}
+
+.scrub-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.scrub-map th,
+.scrub-map td {
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1.5px solid var(--line);
+  vertical-align: top;
+  word-break: break-word;
+}
+
+.scrub-map th {
+  font-weight: 700;
+  border-bottom-color: color-mix(in srgb, var(--ink) 35%, var(--line));
+}
+
+.scrub-map th:first-child,
+.scrub-map td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+  width: 14rem;
+  padding-right: 2.75rem;
+}
+
+.scrub-map th:last-child,
+.scrub-map td:last-child {
+  padding-left: 1.5rem;
 }
 
 .admin-title {
