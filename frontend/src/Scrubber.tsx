@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import { Eraser } from "lucide-react";
 import { DISCHARGE_FIXTURE } from "./fixture";
 import {
+  analyzeNer,
+  getNerStatus,
+  subscribeNer,
+  type NerStatus,
+} from "./ner";
+import {
   clearScrubState,
   loadScrubState,
   saveScrubState,
-  scrubText,
+  scrubTextWithNer,
   type ScrubState,
 } from "./scrub";
 
@@ -18,6 +24,7 @@ const TYPE_LABELS: Record<string, string> = {
   INS: "Insurance ID",
   DATE: "Date",
   ADDR: "Street address",
+  NAME: "Patient name",
 };
 
 function friendlyLabel(token: string) {
@@ -51,6 +58,12 @@ function Scrubber() {
   const [result, setResult] = useState<ScrubState | null>(
     saved?.scrubbed ? saved : null,
   );
+  const [nerStatus, setNerStatus] = useState<NerStatus>(getNerStatus);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    return subscribeNer((s) => setNerStatus(s));
+  }, []);
 
   function persistDraft(text: string, next: ScrubState | null) {
     setRaw(text);
@@ -64,8 +77,17 @@ function Scrubber() {
     );
   }
 
-  function applyScrub(text: string) {
-    persistDraft(text, scrubText(text));
+  async function applyScrub(text: string) {
+    if (nerStatus !== "ready" || busy) return;
+    setBusy(true);
+    try {
+      const hits = await analyzeNer(text);
+      persistDraft(text, scrubTextWithNer(text, hits));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function onFile(file: File) {
@@ -86,6 +108,8 @@ function Scrubber() {
   function clearAll() {
     persistDraft("", null);
   }
+
+  const canScrub = nerStatus === "ready" && !!raw.trim() && !busy;
 
   return (
     <section className="scrub">
@@ -133,8 +157,8 @@ function Scrubber() {
         <button
           type="button"
           className="btn btn-ghost scrub-btn"
-          disabled={!raw.trim()}
-          onClick={() => applyScrub(raw)}
+          disabled={!canScrub}
+          onClick={() => void applyScrub(raw)}
         >
           <img
             className="scrub-btn-soap"
