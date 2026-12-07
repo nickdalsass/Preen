@@ -1,44 +1,97 @@
-import { useEffect, useState } from 'react'
-import { User } from 'lucide-react'
-import Auth from './Auth'
+import { useEffect, useState } from "react";
+import { User } from "lucide-react";
+import Auth from "./Auth";
+import Admin from "./Admin";
+
+type SessionUser = { id: number; email: string; role: string };
 
 const bubbles = [
-  { size: 10, top: '12%', left: '8%', duration: 18, delay: 0, path: 'a' },
-  { size: 18, top: '22%', left: '78%', duration: 22, delay: 2, path: 'b' },
-  { size: 14, top: '68%', left: '12%', duration: 20, delay: 4, path: 'c' },
-  { size: 26, top: '74%', left: '82%', duration: 24, delay: 1, path: 'a' },
-  { size: 12, top: '40%', left: '6%', duration: 16, delay: 3, path: 'b' },
-  { size: 20, top: '16%', left: '52%', duration: 26, delay: 5, path: 'c' },
-  { size: 8, top: '58%', left: '90%', duration: 14, delay: 1.5, path: 'a' },
-  { size: 16, top: '88%', left: '42%', duration: 19, delay: 2.5, path: 'b' },
-  { size: 11, top: '34%', left: '88%', duration: 21, delay: 0.8, path: 'c' },
-  { size: 22, top: '48%', left: '18%', duration: 23, delay: 3.5, path: 'a' },
-]
+  { size: 10, top: "12%", left: "8%", duration: 18, delay: 0, path: "a" },
+  { size: 18, top: "22%", left: "78%", duration: 22, delay: 2, path: "b" },
+  { size: 14, top: "68%", left: "12%", duration: 20, delay: 4, path: "c" },
+  { size: 26, top: "74%", left: "82%", duration: 24, delay: 1, path: "a" },
+  { size: 12, top: "40%", left: "6%", duration: 16, delay: 3, path: "b" },
+  { size: 20, top: "16%", left: "52%", duration: 26, delay: 5, path: "c" },
+  { size: 8, top: "58%", left: "90%", duration: 14, delay: 1.5, path: "a" },
+  { size: 16, top: "88%", left: "42%", duration: 19, delay: 2.5, path: "b" },
+  { size: 11, top: "34%", left: "88%", duration: 21, delay: 0.8, path: "c" },
+  { size: 22, top: "48%", left: "18%", duration: 23, delay: 3.5, path: "a" },
+];
 
-function viewFromHash(): 'home' | 'auth' {
-  const hash = window.location.hash.slice(1)
-  return hash === 'login' || hash === 'signup' ? 'auth' : 'home'
+function viewFromHash(): "home" | "auth" {
+  const hash = window.location.hash.slice(1);
+  return hash === "login" || hash === "signup" ? "auth" : "home";
 }
 
 function App() {
-  const [view, setView] = useState<'home' | 'auth'>(viewFromHash)
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [ready, setReady] = useState(false);
+  const [view, setView] = useState<"home" | "auth">(viewFromHash);
+
+  useEffect(() => {
+    fetch("/api/me", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => {
+        if (u) setUser(u);
+      })
+      .finally(() => setReady(true));
+  }, []);
 
   useEffect(() => {
     function onHashChange() {
-      setView(viewFromHash())
+      setView(viewFromHash());
     }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   function goHome() {
-    window.location.hash = ''
-    setView('home')
+    window.location.hash = "";
+    setView("home");
   }
 
   function goAuth() {
-    window.location.hash = 'login'
-    setView('auth')
+    window.location.hash = "login";
+    setView("auth");
+  }
+
+  function onLogin(u: SessionUser) {
+    setUser(u);
+    window.location.hash = "";
+    setView("home");
+  }
+
+  async function logout() {
+    await fetch("/api/logout", { method: "POST", credentials: "include" });
+    setUser(null);
+    goHome();
+  }
+
+  if (!ready) {
+    return <main className="page" />;
+  }
+
+  if (user) {
+    return (
+      <main className="page page-app">
+        <header className="app-bar">
+          <span className="app-brand">Preen</span>
+          <span className="app-user">{user.email}</span>
+          <button type="button" className="btn-text" onClick={logout}>
+            Log out
+          </button>
+        </header>
+        <div className="app-body">
+          {user.role === "admin" ? (
+            <Admin me={user} />
+          ) : (
+            <p className="app-placeholder">
+              Scrubber comes next. You&apos;re signed in as {user.email}.
+            </p>
+          )}
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -60,7 +113,7 @@ function App() {
         ))}
       </div>
 
-      {view === 'home' ? (
+      {view === "home" ? (
         <div className="hero">
           <img
             className="logo"
@@ -85,10 +138,10 @@ function App() {
           </div>
         </div>
       ) : (
-        <Auth onBack={goHome} />
+        <Auth onBack={goHome} onLogin={onLogin} />
       )}
     </main>
-  )
+  );
 }
 
-export default App
+export default App;

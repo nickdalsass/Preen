@@ -3,30 +3,65 @@ import type { FormEvent } from "react";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 
 type Mode = "login" | "signup";
+type User = { id: number; email: string; role: string };
 
 type Props = {
   onBack: () => void;
+  onLogin: (user: User) => void;
 };
 
 function modeFromHash(): Mode {
   return window.location.hash.slice(1) === "signup" ? "signup" : "login";
 }
 
-function Auth({ onBack }: Props) {
+function Auth({ onBack, onLogin }: Props) {
   const [mode, setMode] = useState<Mode>(modeFromHash);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-  }
+  const isLogin = mode === "login";
 
   function setAuthMode(next: Mode) {
     window.location.hash = next;
     setMode(next);
+    setError("");
   }
 
-  const isLogin = mode === "login";
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    const fd = new FormData(e.currentTarget);
+    const email = String(fd.get("email") || "");
+    const password = String(fd.get("password") || "");
+
+    if (!isLogin && password !== String(fd.get("confirm") || "")) {
+      setError("Passwords do not match");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await fetch(isLogin ? "/api/login" : "/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) {
+        if (res.status === 409) setError("Email already registered");
+        else if (isLogin) setError("Invalid email or password");
+        else setError("Could not sign up");
+        return;
+      }
+      onLogin(await res.json());
+    } catch {
+      setError("Could not reach the server");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="auth">
@@ -37,16 +72,16 @@ function Auth({ onBack }: Props) {
 
       <img
         className="auth-logo"
-        src="/preen-logo.png"
+        src="/auth-preen-duck.png"
         alt=""
-        width={419}
-        height={281}
+        width={372}
+        height={291}
       />
       <h1 className="auth-title">{isLogin ? "Log in" : "Sign up"}</h1>
       <p className="auth-sub">
         {isLogin
-          ? "Welcome back. blah blah blah."
-          : "Template only blah blah blah."}
+          ? "Welcome back! Log in to start scrubbing."
+          : "Create an account to start scrubbing documents."}
       </p>
 
       <div className="auth-tabs" role="tablist">
@@ -82,6 +117,7 @@ function Auth({ onBack }: Props) {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete={isLogin ? "current-password" : "new-password"}
+              minLength={isLogin ? undefined : 8}
               required
             />
             <button
@@ -102,15 +138,14 @@ function Auth({ onBack }: Props) {
                 name="confirm"
                 type={showConfirm ? "text" : "password"}
                 autoComplete="new-password"
+                minLength={8}
                 required
               />
               <button
                 type="button"
                 className="password-toggle"
                 aria-label={
-                  showConfirm
-                    ? "Hide confirm password"
-                    : "Show confirm password"
+                  showConfirm ? "Hide confirm password" : "Show confirm password"
                 }
                 onClick={() => setShowConfirm((v) => !v)}
               >
@@ -119,8 +154,9 @@ function Auth({ onBack }: Props) {
             </span>
           </label>
         )}
-        <button type="submit" className="btn auth-submit">
-          {isLogin ? "Log in" : "Sign up"}
+        {error && <p className="auth-error">{error}</p>}
+        <button type="submit" className="btn auth-submit" disabled={busy}>
+          {busy ? "…" : isLogin ? "Log in" : "Sign up"}
         </button>
       </form>
     </div>
