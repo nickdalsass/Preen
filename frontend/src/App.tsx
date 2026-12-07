@@ -3,6 +3,7 @@ import { User } from "lucide-react";
 import Auth from "./Auth";
 import Admin from "./Admin";
 import Scrubber from "./Scrubber";
+import { startNer, stopNer } from "./ner";
 import { clearScrubState } from "./scrub";
 
 type SessionUser = { id: number; email: string; role: string };
@@ -70,6 +71,11 @@ function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  useEffect(() => {
+    if (user) startNer();
+    else stopNer();
+  }, [user]);
+
   function goHome() {
     window.location.hash = "";
     setView("home");
@@ -89,6 +95,7 @@ function App() {
 
   async function logout() {
     clearScrubState();
+    stopNer();
     await fetch("/api/logout", { method: "POST", credentials: "include" });
     setUser(null);
     goHome();
