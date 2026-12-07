@@ -7,16 +7,18 @@ from pymysql.connections import Connection
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  username VARCHAR(64) NOT NULL UNIQUE,
+  email VARCHAR(64) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role VARCHAR(16) NOT NULL DEFAULT 'user'
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
-  id VARCHAR(64) PRIMARY KEY,
+  id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
+  session_hash CHAR(64) NOT NULL UNIQUE,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   expires_at DATETIME NOT NULL,
+  revoked_at DATETIME NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 

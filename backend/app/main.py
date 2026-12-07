@@ -1,8 +1,23 @@
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
+from pydantic import BaseModel, Field
+from pymysql.connections import Connection
+from pymysql.err import IntegrityError
 
-from app.database import init_db
+from app.auth import (
+    COOKIE,
+    clear_session_cookie,
+    create_session,
+    current_user,
+    hash_password,
+    require_admin,
+    revoke_session,
+    set_session_cookie,
+    verify_password,
+)
+from app.database import get_db, init_db
 
 
 @asynccontextmanager
@@ -14,6 +29,122 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Preen", lifespan=lifespan)
 
 
+class LoginBody(BaseModel):
+    email: str = Field(min_length=3)
+    password: str = Field(min_length=1)
+
+
+class SignupBody(BaseModel):
+    email: str = Field(min_length=3)
+    password: str = Field(min_length=8)
+
+
+class CreateUserBody(BaseModel):
+    email: str = Field(min_length=3)
+    password: str = Field(min_length=8)
+    role: str = Field(default="user", pattern="^(user|admin)$")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/signup")
+def signup(
+    body: SignupBody,
+    response: Response,
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    email = body.email.lower()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO users (email, password_hash, role) VALUES (%s, %s, 'user')",
+                (email, hash_password(body.password)),
+            )
+            uid = cur.lastrowid
+    except IntegrityError:
+        raise HTTPException(409, "email already exists")
+    sid = create_session(conn, uid)
+    set_session_cookie(response, sid)
+    return {"id": uid, "email": email, "role": "user"}
+
+
+@app.post("/login")
+def login(
+    body: LoginBody,
+    response: Response,
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, email, role, password_hash FROM users WHERE email = %s",
+            (body.email.lower(),),
+        )
+        user = cur.fetchone()
+    if not user or not verify_password(user["password_hash"], body.password):
+        raise HTTPException(401, "invalid email or password")
+    sid = create_session(conn, user["id"])
+    set_session_cookie(response, sid)
+    return {"id": user["id"], "email": user["email"], "role": user["role"]}
+
+
+@app.post("/logout")
+def logout(
+    response: Response,
+    conn: Annotated[Connection, Depends(get_db)],
+    session: Annotated[str | None, Cookie(alias=COOKIE)] = None,
+):
+    if session:
+        revoke_session(conn, session)
+    clear_session_cookie(response)
+    return {"ok": True}
+
+
+@app.get("/me")
+def me(user: Annotated[dict, Depends(current_user)]):
+    return user
+
+
+@app.get("/users")
+def list_users(
+    _admin: Annotated[dict, Depends(require_admin)],
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, email, role FROM users ORDER BY id")
+        return cur.fetchall()
+
+
+@app.post("/users", status_code=201)
+def create_user(
+    body: CreateUserBody,
+    _admin: Annotated[dict, Depends(require_admin)],
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO users (email, password_hash, role) VALUES (%s, %s, %s)",
+                (body.email.lower(), hash_password(body.password), body.role),
+            )
+            uid = cur.lastrowid
+    except IntegrityError:
+        raise HTTPException(409, "email already exists")
+    return {"id": uid, "email": body.email.lower(), "role": body.role}
+
+
+@app.delete("/users/{user_id}")
+def delete_user(
+    user_id: int,
+    admin: Annotated[dict, Depends(require_admin)],
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    if user_id == admin["id"]:
+        raise HTTPException(400, "cannot delete yourself")
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM users WHERE id = %s", (user_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(404, "user not found")
+    return {"ok": True}
