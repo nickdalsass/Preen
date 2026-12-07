@@ -163,7 +163,7 @@ body {
 }
 
 .logo {
-  width: min(100%, 22rem);
+  width: min(100%, 16rem);
   height: auto;
   border-radius: 1.35rem;
   animation: rise 0.7s ease both, float 5s ease-in-out 0.7s infinite;
@@ -172,7 +172,7 @@ body {
 .brand {
   margin: 0;
   font-family: var(--font-brand);
-  font-size: clamp(4.25rem, 14vw, 6.75rem);
+  font-size: clamp(3rem, 10vw, 4.75rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 0.95;
@@ -235,7 +235,7 @@ body {
 
 .auth {
   /* match home page visual scale; proportions same as before */
-  --auth-scale: 1.35;
+  --auth-scale: 1;
   position: relative;
   z-index: 1;
   width: min(100%, calc(24rem * var(--auth-scale)));
