@@ -11,18 +11,25 @@ import {
 } from "./scrub";
 
 const TYPE_LABELS: Record<string, string> = {
-  EMAIL: "Email",
-  PHONE: "Phone",
+  EMAIL: "Email address",
+  PHONE: "Phone number",
   SSN: "Social Security number",
   MRN: "Medical record number",
-  ADDR: "Address",
+  INS: "Insurance ID",
+  DATE: "Date",
+  ADDR: "Street address",
 };
 
 function friendlyLabel(token: string) {
   const m = /^\[([A-Z]+)_(\d+)\]$/.exec(token);
   if (!m) return token;
-  const name = TYPE_LABELS[m[1]] ?? m[1].toLowerCase();
-  return `${name} ${m[2]}`;
+  const name =
+    TYPE_LABELS[m[1]] ??
+    m[1]
+      .toLowerCase()
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  return Number(m[2]) > 1 ? `${name} (${m[2]})` : name;
 }
 
 function highlightScrubbed(text: string) {
