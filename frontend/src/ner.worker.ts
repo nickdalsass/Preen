@@ -11,20 +11,19 @@ function post(msg: NerFromWorker) {
   self.postMessage(msg);
 }
 
-/** Drop Cache API entries poisoned by SPA HTML or bad onnx paths. */
+/** Drop only poisoned same-origin /models probes — keep HF Hub cache. */
 async function bustBadModelCache() {
   if (typeof caches === "undefined") return;
+  const origin = self.location?.origin ?? "";
   const keys = await caches.keys();
   for (const key of keys) {
     const cache = await caches.open(key);
     for (const req of await cache.keys()) {
-      if (
-        req.url.includes("/models/") ||
-        req.url.includes("OpenMed-PII") ||
-        req.url.includes("model_int8_quantized")
-      ) {
-        await cache.delete(req);
-      }
+      const url = req.url;
+      const sameOriginModels =
+        origin && url.startsWith(origin) && url.includes("/models/");
+      const badQuantized = url.includes("model_int8_quantized");
+      if (sameOriginModels || badQuantized) await cache.delete(req);
     }
   }
 }
