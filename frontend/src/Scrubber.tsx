@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import { Eraser } from "lucide-react";
+import { Eraser, FileText, FileUp } from "lucide-react";
 import { DISCHARGE_FIXTURE } from "./fixture";
 import {
   analyzeNer,
@@ -127,8 +127,9 @@ function Scrubber() {
         onDrop={onDrop}
       >
         <p>Drop a .txt here, paste below, or load the sample discharge note.</p>
-        <div className="scrub-actions">
+        <div className="scrub-actions scrub-drop-actions">
           <label className="btn btn-ghost scrub-file">
+            <FileUp size={18} strokeWidth={2} aria-hidden />
             Choose file
             <input type="file" accept=".txt,text/plain" onChange={onPick} hidden />
           </label>
@@ -137,6 +138,7 @@ function Scrubber() {
             className="btn btn-ghost"
             onClick={() => persistDraft(DISCHARGE_FIXTURE, null)}
           >
+            <FileText size={18} strokeWidth={2} aria-hidden />
             Load sample
           </button>
         </div>

@@ -12,7 +12,7 @@ type Hit = { start: number; end: number; text: string; label: string };
 
 const STORAGE_KEY = "preen-scrub";
 
-// Regex: high-precision shapes only. DATE/INS/names → NER + review.
+// Regex: high-precision shapes. Names/dates → NER. INS kept — NER often misses it.
 const RULES: { label: string; re: RegExp }[] = [
   { label: "EMAIL", re: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   {
@@ -20,7 +20,9 @@ const RULES: { label: string; re: RegExp }[] = [
     re: /(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g,
   },
   { label: "SSN", re: /\b\d{3}-\d{2}-\d{4}\b/g },
-  { label: "MRN", re: /\bMRN:\s*\d+\b/gi },
+  // Digits only — leave the "MRN:" label in the note
+  { label: "MRN", re: /(?<=\bMRN:\s*)\d+\b/gi },
+  { label: "INS", re: /\b[A-Z]{2,4}-\d{2,4}-\d{4,6}\b/g },
   {
     label: "ADDR",
     re: /\b\d{1,5}\s+[A-Za-z0-9.'-]+(?:\s+[A-Za-z0-9.'-]+){0,5}\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl)\b\.?(?:\s*,?\s*(?:Apt|Unit|Suite|Ste)\.?\s*[A-Za-z0-9-]+)?(?:\s*,\s*[A-Za-z .'-]+,\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?/gi,
