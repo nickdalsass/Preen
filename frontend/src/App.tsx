@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
-import { User } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import Auth from "./Auth";
 import Admin from "./Admin";
+import NerLoading from "./NerLoading";
 import Scrubber from "./Scrubber";
-import { startNer, stopNer } from "./ner";
+import {
+  getNerStatus,
+  startNer,
+  stopNer,
+  subscribeNer,
+  type NerStatus,
+} from "./ner";
 import { clearScrubState } from "./scrub";
 
 type SessionUser = { id: number; email: string; role: string };
@@ -53,6 +60,9 @@ function App() {
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<"home" | "auth">(viewFromHash);
   const [tab, setTab] = useState<AppTab>("scrub");
+  const [nerStatus, setNerStatus] = useState<NerStatus>(getNerStatus);
+  const [justLoggedIn, setJustLoggedIn] = useState(false);
+  const [bootDone, setBootDone] = useState(false);
 
   useEffect(() => {
     fetch("/api/me", { credentials: "include" })
@@ -72,6 +82,10 @@ function App() {
   }, []);
 
   useEffect(() => {
+    return subscribeNer((s) => setNerStatus(s));
+  }, []);
+
+  useEffect(() => {
     if (user) startNer();
     else stopNer();
   }, [user]);
@@ -87,6 +101,7 @@ function App() {
   }
 
   function onLogin(u: SessionUser) {
+    setJustLoggedIn(true);
     setUser(u);
     setTab("scrub");
     window.location.hash = "";
@@ -96,6 +111,8 @@ function App() {
   async function logout() {
     clearScrubState();
     stopNer();
+    setJustLoggedIn(false);
+    setBootDone(false);
     await fetch("/api/logout", { method: "POST", credentials: "include" });
     setUser(null);
     goHome();
@@ -106,6 +123,21 @@ function App() {
   }
 
   if (user) {
+    if (!bootDone) {
+      return (
+        <main className="page">
+          <Bubbles />
+          <NerLoading
+            failed={nerStatus === "error"}
+            welcome={justLoggedIn}
+            modelReady={nerStatus === "ready"}
+            onComplete={() => setBootDone(true)}
+            onLogout={logout}
+          />
+        </main>
+      );
+    }
+
     return (
       <main className="page page-app">
         <Bubbles />
@@ -139,8 +171,14 @@ function App() {
             </nav>
           )}
           <span className="app-user">{user.email}</span>
-          <button type="button" className="btn-text" onClick={logout}>
-            Log out
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={logout}
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut size={20} strokeWidth={2} aria-hidden />
           </button>
         </header>
         <div className="app-body">
