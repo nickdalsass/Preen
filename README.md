@@ -113,9 +113,17 @@ Raw text never leaves the browser. Only scrubbed text goes to the API.
 
 The identifier scrubber runs in the browser: `OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1-onnx-android` (ONNX, 33M parameters) via Transformers.js, as a token classifier, with a regex layer alongside it. The server-side model is separate `HuggingFaceTB/SmolLM2-135M-Instruct` on vLLM and only ever sees scrubbed text.
 
-Weights download once per browser and stay in the browser cache; later visits load from cache (no download) but still will take a few seconds to start in memory. A fresh download happens on a new device or browser, after clearing site data, in a private window, or if the browser evicts the cache (hard refresh).
+### how scrubbing works
 
-The model will load in a Web Worker right after login (users must complete auth to use service) so it is ready when the user pastes text. The Scrub button stays disabled until then, and a clear message shows if the browser cannot run it.
+Two passes, then a merge — all on the device:
+
+1. **Regex** catches fixed shapes: email, phone, SSN, MRN digits after `MRN:`, insurance codes like `HLX-882-91045`, and street addresses.
+2. **NER** (the OpenMed model) tags messier identifiers regex cannot shape-match, mainly names and DOB-style dates. Only an allowlist of entity types is kept so medications and clinical detail are not wiped.
+3. **Merge** prefers regex on overlaps, fills gaps from NER, and reuses the same placeholder when the same value appears again (e.g. `[EMAIL_1]`). Originals stay in a browser-only map for review; nothing raw is sent to the server.
+
+Weights download once per browser and stay in the browser cache; later visits load from cache (no download) but still will take a few seconds to start in memory. A fresh download happens on a new device or browser, after clearing site data, in a private window, or if the browser evicts the cache.
+
+The model loads in a Web Worker right after login (behind a short loading screen). Scrubbing is unavailable until that finishes, or if the browser cannot run the model.
 
 Scrubbing cost lands on the user's device, not the EC2 instance, so it does not compete with vLLM for memory. trade-off --> slower first visit and no scrubber on devices that cannot run it.
 
