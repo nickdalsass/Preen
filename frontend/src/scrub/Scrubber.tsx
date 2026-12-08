@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import { Eraser, FileText, FileUp } from "lucide-react";
+import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "../ner/ner";
 import { loadNextSample } from "./fixture";
-import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "./ner";
 import {
   clearScrubState,
   loadScrubState,

@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 const MESSAGES = [
   "Loading up browser model…",
-  "Warming the soap…",
+  "Warming up soap…",
   "Teaching the duck to spot PII…",
   "Fluffing the feathers…",
-  "Downloading scrubber brains…",
   "Almost ready to preen…",
 ];
 

@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { LogOut, User } from "lucide-react";
-import Auth from "./Auth";
-import Admin from "./Admin";
-import NerLoading from "./NerLoading";
-import Scrubber from "./Scrubber";
+import Auth from "./auth/Auth";
+import Admin from "./auth/Admin";
+import NerLoading from "./ner/NerLoading";
+import Scrubber from "./scrub/Scrubber";
 import {
   getNerStatus,
   startNer,
   stopNer,
   subscribeNer,
   type NerStatus,
-} from "./ner";
-import { clearScrubState } from "./scrub";
+} from "./ner/ner";
+import { clearScrubState } from "./scrub/scrub";
 
 type SessionUser = { id: number; email: string; role: string };
 type AppTab = "scrub" | "users";

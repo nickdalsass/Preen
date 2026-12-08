@@ -1,4 +1,4 @@
-import type { NerHit } from "./ner-types";
+import type { NerHit } from "../ner/ner-types";
 
 export type PlaceholderMap = Record<string, string>;
 
