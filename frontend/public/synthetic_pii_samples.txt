@@ -1,0 +1,227 @@
+SYNTHETIC TEST DATA - ALL NAMES, NUMBERS, AND ADDRESSES ARE FICTIONAL
+=====================================================================
+
+##### SAMPLE 1 #####
+ST. BRENDAN MEDICAL CENTER
+AFTER-VISIT SUMMARY
+
+Name: OKAFOR, Chidinma J.        Sex: F        Age: 34
+Date of Birth: 1992-03-14        Acct #: 90-221184-7
+Visit date: 02-Dec-2026          Provider: Marcus Delacroix-Hall, MD
+Home: 7714 Larkspur Terrace, Bowie, Maryland 20715
+Cell 240.555.0163 | Work (410) 555-0178 ext. 22 | Fax 240-555-0199
+
+What happened today
+Chidinma was seen for a sprained left ankle after slipping on ice outside her
+workplace, Brightwater Analytics, on Tuesday morning. X-rays showed no
+fracture. Her husband Emeka drove her in and waited in the lobby.
+
+What to do
+- Rest, ice, compression, and elevation for 3 days.
+- Ibuprofen 600 mg every 8 hours with food for 7 days.
+- Use the walking boot until your follow-up on Dec 16th.
+
+Follow-up: Dr. Delacroix-Hall, Orthopedic Annex, Suite 310, on 12/16/26 at 2:15 PM.
+Questions? Portal: chidinma.okafor92@samplemail.org
+
+Insurance: BlueHarbor PPO, Member ID BH-77310294, Group 004512
+
+
+##### SAMPLE 2 #####
+DISCHARGE SUMMARY
+Facility: Lakeview Regional Hospital, 400 Orchard Lane, Duluth, MN 55802
+
+Patient: Walter T. Brzezinski (goes by "Walt")
+SSN: ***-**-4418      MRN 00-5529031      Room 5W-12
+DOB 06/02/1938 (age 88)
+Admit 11/27/2026 -> Discharge 12/04/2026
+Attending physician: Dr. Aaliyah Rahman. Case manager: Tom Nguyen, LCSW.
+
+Mr. Brzezinski, a retired machinist from Superior, Wisconsin, was admitted with
+pneumonia. His daughter, Dana Brzezinski-Cole (612-555-0141), is his health care
+proxy and was updated daily. He is being discharged to Pine Grove Senior Living,
+1180 Birch Street, where his wife Dorothy already lives.
+
+Medications at discharge:
+  azithromycin 250 mg daily x 3 more days
+  albuterol inhaler, 2 puffs q4h PRN wheeze
+  lisinopril 10 mg daily (continue home dose)
+
+Return to ED for: temperature over 100.4 F, worsening shortness of breath.
+Follow up with PCP Dr. Henry Oyelaran within 10 days.
+
+Electronically signed: Aaliyah Rahman, MD  12/04/2026 16:42
+
+
+##### SAMPLE 3 #####
+>>> EMERGENCY DEPARTMENT DISCHARGE <<<
+Seen at: Harborside Urgent & Emergency Care     Triage time: 21:47     Date: 12/01/2026
+
+Pt: Hope Alvarado-Kim     DOB: 9/9/2011     MRN: HA-3382017
+Guardian: Mark Kim (father)  mark.kim@familymail.example  (703) 555-0124
+Guardian 2: Susan Alvarado, 703-555-0187
+Home address: 56 Cedar Hollow Rd, Fairfax VA 22030
+School: Westfield Middle School, grade 7
+
+Chief complaint: Fell from a bike at the Hollis Park trail, hit chin.
+Three stitches placed. Hope was brave and chatted about her cat, Biscuit,
+the whole time. Tetanus vaccine is up to date per the record (given 04/2022).
+
+Stitches out in 5-7 days. Keep the area clean. Children's acetaminophen per the
+weight chart on the bottle.
+NO swimming practice with the Fairfax Dolphins until cleared.
+
+Seen by Nurse Practitioner Elena Voskuijlen. If worried, call 703-555-0150 or
+visit https://harborsidecare.example/patients/HA3382017 to message us.
+
+
+##### SAMPLE 4 #####
+SURGICAL FOLLOW-UP / DISCHARGE NOTE
+
+[Header]  Cardiac Surgery Unit, Riverbend University Hospital
+[Header]  Patient ID: RUH-884-20193    Policy # 5521-9930-ZK    License: D4401-8823-5517
+
+NAME: Fernando Esteban Quiroga Ledesma
+DOB: March 3, 1961                    Phone: +1 202 555 0136
+Lives alone at 2290 N Street NW, Unit 12, Washington, DC 20037
+Neighbor and emergency contact: Ms. Yolanda Pritchett, (202) 555-0172
+
+Fernando had a coronary artery bypass (3 vessels) on the morning of Nov 24, 2026,
+performed by Dr. Isabelle Marchetti with assistant Dr. J. Park. He was moved to
+the step-down unit on 11/26 and is stable. His sternal incision is clean.
+
+Home plan:
+ * metoprolol succinate 50 mg daily
+ * aspirin 81 mg daily
+ * atorvastatin 40 mg nightly
+ * No driving for 6 weeks (do not drive the Honda Civic, plate 7KLM204, until cleared)
+ * Cardiac rehab intake call from Riverbend Rehab: 202-555-0115
+
+Next visit: Dr. Marchetti, Tuesday December 15, 2026, 10:00.
+Interpreter: Spanish, requested. Signed, R. Whitcomb, RN, BSN
+
+
+##### SAMPLE 5 #####
+HOSPITAL DISCHARGE INSTRUCTIONS - Oakmont Community Hospital
+------------------------------------------------------------------
+| Patient      | Jasper A. Lindqvist                             |
+| DOB          | 14 April 1999                                   |
+| MRN          | 7710-3345                                       |
+| Admitted     | Nov. 30, 2026                                   |
+| Discharged   | Dec. 2, 2026                                    |
+| Phone        | 555-0166 (local), 971-555-0120 (mobile)         |
+| Email        | jlindqvist@collegemail.example                  |
+| Address      | Dorm: Harlan Hall Rm 214, 900 University Way, Eugene, OR 97403 |
+------------------------------------------------------------------
+Reason: Jasper was treated for a kidney stone. He passed it on 12/01 and pain is
+controlled. His roommate, Theo Marchand, brought clothes and a charger.
+
+Drink 2-3 liters of water daily. Strain urine for the next 3 days.
+Tamsulosin 0.4 mg once daily at bedtime for 14 days.
+Ketorolac 10 mg every 6 hours as needed, max 5 days.
+
+Urology: Dr. Sunita Kapoor-Reyes, Mon 12/14, 8:40 AM, Oakmont Urology, 541-555-0183.
+Return to the ED for fever, vomiting, or inability to pass urine.
+Excuse letter for the Dean of Students office provided to Jasper.
+
+
+##### SAMPLE 6 #####
+TELEHEALTH VISIT NOTE (video)
+Clinic: Sunrise Family Medicine | Platform session ID: SFM-VID-77201-A
+Clinician: Dr. Ruth Abernathy-Osei | Visit: 2026/12/04 11:30 AM EST | IP: 192.0.2.88
+
+Pt Priya Raman, F, 41, DOB 01/30/1985, enrolled under member ID SUN-0044-7712
+Lives in Charlotte NC 28205; says she works nights as a nurse at Carolina Gateway
+Hospital and has had a cough for 10 days. Her sister, Anjali, is staying with her.
+
+Assessment: viral bronchitis, no antibiotics indicated.
+Plan: honey, fluids, guaifenesin 400 mg q4h prn. Dextromethorphan at night.
+Recheck if fever > 101 or symptoms >3 weeks.
+Rx sent to Walgreens on Providence Rd, phone 704-555-0149.
+Patient portal username: praman85. Call-back number given: 980-555-0107.
+
+
+##### SAMPLE 7 #####
+PATIENT: Mary-Louise "Lou" Whitaker-Banks                       *** CONFIDENTIAL ***
+D.O.B.: 11/5/1976      Medicare #: 1EG4-TE5-MK72      Chart: 28-4471-90
+-----------------------------------------------------------------
+DISCHARGED 12/6/2026 from Mount Aurora Hospital after 2 nights (obs stay).
+Diagnosis: atrial fibrillation with rapid rate, now rate controlled.
+
+Dear Ms. Whitaker-Banks,
+Your cardiologist, Dr. Kwame Asante-Bell, will see you at his office at 1450
+Summit Boulevard, Denver, CO 80203, on Dec 21 at 3 PM. Bring your list of meds.
+Your husband, Gerald Banks (303-555-0132), picked you up today.
+
+* diltiazem ER 120 mg daily
+* apixaban 5 mg twice daily. DO NOT skip doses.
+* Avoid grapefruit juice.
+
+Call 303-555-0100 (cardiology) or 1-888-555-0173 (after hours nurse).
+Prepared by Beatriz Santos, RN. Reviewed with Lou on 06 Dec 2026.
+-----------------------------------------------------------------
+Pharmacy pickup under: L. Banks, DOB 11/05/76
+
+
+##### SAMPLE 8 #####
+POSTPARTUM DISCHARGE - Evergreen Women's & Children's Hospital
+
+Mother: Tamara Nwosu-Fitzgerald, 29      Baby: Baby Boy Nwosu-Fitzgerald (named Elijah)
+Mother DOB: 8-17-1997   Baby DOB: 12/02/2026 at 04:18   Baby MRN: B-2210948
+Father: Julian Fitzgerald, 425-555-0129      Mother cell: (425) 555-0145
+Home: 3305 Alder Crest Lane, Bothell, WA 98011
+Pediatrician: Dr. Mei-Ling Tran, Little Oaks Pediatrics (425-555-0191)
+Lactation consultant: Fatima Haddad, IBCLC
+
+Delivery was vaginal without complications. Tamara and Elijah are both well.
+Birth weight 7 lb 4 oz. Baby's first hepatitis B vaccine was given on 12/02.
+
+Mom: ibuprofen 600 mg every 6 hours with food, docusate 100 mg twice daily.
+Baby: pediatric visit in 48 hours (by Sat 12/05), then at 2 weeks.
+Call us at once for fever > 100.4 F, heavy bleeding, or if the baby is not feeding.
+Insurance: Cascade Health Alliance, subscriber #CHA20-6643108. Grandparents
+Olu and Ngozi Nwosu are visiting from Houston and will help at home.
+
+
+##### SAMPLE 9 #####
+TRANSFER / DISCHARGE SUMMARY (psychiatric stabilization unit omitted; medical portion only)
+From: Beacon Hill General, Boston MA          To: Quincy Rehabilitation Institute
+
+Patient name: D'Andre Montgomery-Reeves Jr.       Hospital #: 0098-77-1204
+DOB: 02/29/2000 (age 26)     SSN: 078-05-1120     Sex: M
+Mailing address: P.O. Box 1187, Dorchester, MA 02124
+Contacts: Aunt Vivian Reeves (617) 555-0158; case worker Linda O'Donnell, 617-555-0111
+Employer: City of Boston Parks Dept. (Local 1066)
+
+HPI: 26 y/o male, fell 12 ft from scaffolding on 11/18/2026 at a jobsite at
+75 Harbor View Drive. Underwent ORIF of right tibia on 11/19 by Dr. Soo-Jin Han.
+Weight-bearing status: non-weight-bearing right leg x 6 weeks.
+
+Meds: oxycodone 5 mg q6h prn (limited supply), enoxaparin 40 mg SC daily x 14 d,
+acetaminophen 1000 mg q8h scheduled.
+Transport arranged with MedRide, confirmation # MR-55-20931, pickup 12/08/2026 0830.
+Dictated by: Dr. S. Han; transcribed by: kjm; cc: Dr. Alan Pettibone (PCP).
+
+
+##### SAMPLE 10 #####
+Date: December 5th, 2026
+To: Whom it may concern / Dr. Beverly Okonkwo-Lang, Family Medicine, Cedar Valley Clinic
+Re: Discharge of Mr. Sebastian "Seb" Castellanos (DOB: 7/12/1983)
+
+Dear Dr. Okonkwo-Lang,
+
+Mr. Castellanos was under my care at Three Rivers Hospital (Pittsburgh, PA) from
+11/29 through 12/05/2026 for diabetic ketoacidosis. He lives at 612 Walnut Bend,
+Apt. 9, Pittsburgh 15213 and can be reached at seb.castellanos@workmail.example or
+412-555-0177. His wife, Valentina, 412-555-0140, was present for insulin teaching.
+His employer, Dunmore Logistics, has been sent a work note.
+
+Discharge regimen: insulin glargine 18 units nightly, insulin lispro 4 units with
+meals plus correction scale. He should check glucose 4 times daily. Please see him
+before Dec 14. His A1c on 12/01 was 11.2%.
+
+His Highmark ID is YDC839204471 and his hospital account is 3R-20-558810.
+
+Sincerely,
+Dr. Rosalind Ferreira-Okoye, Hospitalist
+Three Rivers Hospital | Direct: 412-555-0193 | rferreira@threeriversexample.org

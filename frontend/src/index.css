@@ -863,6 +863,11 @@ body {
   color: color-mix(in srgb, var(--ink) 55%, white);
 }
 
+.scrub-map-toggle {
+  display: block;
+  margin: 0.55rem auto 0;
+}
+
 .scrub-map {
   width: 100%;
   border-collapse: collapse;

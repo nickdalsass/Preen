@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import { Eraser, FileText, FileUp } from "lucide-react";
-import { DISCHARGE_FIXTURE } from "./fixture";
+import { loadNextSample } from "./fixture";
 import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "./ner";
 import {
   clearScrubState,
@@ -100,6 +100,7 @@ function Scrubber() {
   const [nerStatus, setNerStatus] = useState<NerStatus>(getNerStatus);
   const [busy, setBusy] = useState(false);
   const [soaping, setSoaping] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
     return subscribeNer((s) => setNerStatus(s));
@@ -108,6 +109,7 @@ function Scrubber() {
   function persistDraft(text: string, next: ScrubState | null) {
     setRaw(text);
     setResult(next);
+    setMapOpen(false);
     if (!text && !next) {
       clearScrubState();
       return;
@@ -137,7 +139,6 @@ function Scrubber() {
         if (reduceMotion) {
           review.scrollIntoView({ behavior: "auto", block: "start" });
         } else {
-          // Wait a frame so Review is laid out, then ease down.
           await new Promise<void>((r) => requestAnimationFrame(() => r()));
           await smoothScrollTo(review, SCROLL_MS);
         }
@@ -226,7 +227,11 @@ function Scrubber() {
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => persistDraft(DISCHARGE_FIXTURE, null)}
+            onClick={() => {
+              void loadNextSample()
+                .then((t) => persistDraft(t, null))
+                .catch((err) => console.error(err));
+            }}
           >
             <FileText size={18} strokeWidth={2} aria-hidden />
             Load sample
@@ -289,7 +294,10 @@ function Scrubber() {
               </tr>
             </thead>
             <tbody>
-              {Object.entries(result.map).map(([token, value]) => (
+              {(mapOpen
+                ? Object.entries(result.map)
+                : Object.entries(result.map).slice(0, 6)
+              ).map(([token, value]) => (
                 <tr key={token}>
                   <td>{friendlyLabel(token)}</td>
                   <td>{value}</td>
@@ -297,6 +305,17 @@ function Scrubber() {
               ))}
             </tbody>
           </table>
+          {Object.keys(result.map).length > 6 && (
+            <button
+              type="button"
+              className="btn-text scrub-map-toggle"
+              onClick={() => setMapOpen((o) => !o)}
+            >
+              {mapOpen
+                ? "Show less"
+                : `Show all ${Object.keys(result.map).length}`}
+            </button>
+          )}
         </>
       )}
     </section>
