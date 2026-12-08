@@ -2,12 +2,7 @@ import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import { Eraser, FileText, FileUp } from "lucide-react";
 import { DISCHARGE_FIXTURE } from "./fixture";
-import {
-  analyzeNer,
-  getNerStatus,
-  subscribeNer,
-  type NerStatus,
-} from "./ner";
+import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "./ner";
 import {
   clearScrubState,
   loadScrubState,
@@ -15,6 +10,50 @@ import {
   scrubTextWithNer,
   type ScrubState,
 } from "./scrub";
+
+const SOAP_SWIPE_MS = 1250;
+const SCROLL_MS = 900;
+
+function smoothScrollTo(el: HTMLElement, durationMs: number) {
+  const startY = window.scrollY;
+  const targetY = el.getBoundingClientRect().top + window.scrollY - 16;
+  const dist = targetY - startY;
+  if (Math.abs(dist) < 2) return;
+  const t0 = performance.now();
+  const ease = (t: number) =>
+    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  return new Promise<void>((resolve) => {
+    const tick = (now: number) => {
+      const u = Math.min(1, (now - t0) / durationMs);
+      window.scrollTo(0, startY + dist * ease(u));
+      if (u < 1) requestAnimationFrame(tick);
+      else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+const SOAP_BUBBLES = [
+  { size: 14, top: "8%", left: "12%", delay: 0, dur: 1.1 },
+  { size: 22, top: "18%", left: "78%", delay: 0.08, dur: 1.25 },
+  { size: 10, top: "28%", left: "42%", delay: 0.15, dur: 0.95 },
+  { size: 28, top: "6%", left: "55%", delay: 0.05, dur: 1.35 },
+  { size: 16, top: "48%", left: "8%", delay: 0.22, dur: 1.15 },
+  { size: 20, top: "62%", left: "88%", delay: 0.12, dur: 1.2 },
+  { size: 12, top: "72%", left: "30%", delay: 0.28, dur: 1.05 },
+  { size: 24, top: "38%", left: "65%", delay: 0.18, dur: 1.3 },
+  { size: 18, top: "82%", left: "58%", delay: 0.1, dur: 1.15 },
+  { size: 11, top: "14%", left: "28%", delay: 0.25, dur: 1.0 },
+  { size: 26, top: "55%", left: "48%", delay: 0.06, dur: 1.28 },
+  { size: 15, top: "88%", left: "15%", delay: 0.2, dur: 1.1 },
+  { size: 19, top: "33%", left: "90%", delay: 0.14, dur: 1.18 },
+  { size: 13, top: "68%", left: "72%", delay: 0.3, dur: 1.02 },
+  { size: 21, top: "44%", left: "22%", delay: 0.16, dur: 1.22 },
+  { size: 9, top: "92%", left: "40%", delay: 0.24, dur: 0.9 },
+  { size: 17, top: "22%", left: "5%", delay: 0.11, dur: 1.12 },
+  { size: 23, top: "76%", left: "82%", delay: 0.19, dur: 1.26 },
+];
 
 const TYPE_LABELS: Record<string, string> = {
   EMAIL: "Email address",
@@ -60,6 +99,7 @@ function Scrubber() {
   );
   const [nerStatus, setNerStatus] = useState<NerStatus>(getNerStatus);
   const [busy, setBusy] = useState(false);
+  const [soaping, setSoaping] = useState(false);
 
   useEffect(() => {
     return subscribeNer((s) => setNerStatus(s));
@@ -72,19 +112,39 @@ function Scrubber() {
       clearScrubState();
       return;
     }
-    saveScrubState(
-      next ?? { raw: text, scrubbed: "", map: {} },
-    );
+    saveScrubState(next ?? { raw: text, scrubbed: "", map: {} });
   }
 
   async function applyScrub(text: string) {
     if (nerStatus !== "ready" || busy) return;
     setBusy(true);
+    setSoaping(true);
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const swipe = reduceMotion
+      ? Promise.resolve()
+      : new Promise<void>((r) => setTimeout(r, SOAP_SWIPE_MS));
     try {
-      const hits = await analyzeNer(text);
-      persistDraft(text, scrubTextWithNer(text, hits));
+      const work = (async () => {
+        const hits = await analyzeNer(text);
+        persistDraft(text, scrubTextWithNer(text, hits));
+      })();
+      await Promise.all([work, swipe]);
+      setSoaping(false);
+      const review = document.getElementById("scrub-review");
+      if (review) {
+        if (reduceMotion) {
+          review.scrollIntoView({ behavior: "auto", block: "start" });
+        } else {
+          // Wait a frame so Review is laid out, then ease down.
+          await new Promise<void>((r) => requestAnimationFrame(() => r()));
+          await smoothScrollTo(review, SCROLL_MS);
+        }
+      }
     } catch (err) {
       console.error(err);
+      setSoaping(false);
     } finally {
       setBusy(false);
     }
@@ -113,6 +173,31 @@ function Scrubber() {
 
   return (
     <section className="scrub">
+      {soaping && (
+        <div className="soap-fly" aria-hidden="true">
+          {SOAP_BUBBLES.map((b, i) => (
+            <span
+              key={i}
+              className="soap-fly-bubble"
+              style={{
+                width: b.size,
+                height: b.size,
+                top: b.top,
+                left: b.left,
+                animationDuration: `${b.dur}s`,
+                animationDelay: `${b.delay}s`,
+              }}
+            />
+          ))}
+          <img
+            src="/soap-bar.png"
+            alt=""
+            width={292}
+            height={236}
+            className="soap-fly-bar"
+          />
+        </div>
+      )}
       <header className="scrub-intro">
         <h2 className="scrub-title">Scrub Away PII</h2>
         <p className="scrub-sub">
@@ -126,12 +211,17 @@ function Scrubber() {
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
       >
-        <p>Drop a .txt here, paste below, or load the sample discharge note.</p>
+        <p>Drop a .txt here, paste below, or load a sample discharge note.</p>
         <div className="scrub-actions scrub-drop-actions">
           <label className="btn btn-ghost scrub-file">
             <FileUp size={18} strokeWidth={2} aria-hidden />
             Choose file
-            <input type="file" accept=".txt,text/plain" onChange={onPick} hidden />
+            <input
+              type="file"
+              accept=".txt,text/plain"
+              onChange={onPick}
+              hidden
+            />
           </label>
           <button
             type="button"
@@ -150,7 +240,7 @@ function Scrubber() {
           className="scrub-input"
           value={raw}
           onChange={(e) => persistDraft(e.target.value, null)}
-          rows={11}
+          rows={13}
           placeholder="Paste discharge text…"
         />
       </label>
@@ -171,7 +261,11 @@ function Scrubber() {
           />
           Scrub
         </button>
-        <button type="button" className="btn btn-ghost clear-btn" onClick={clearAll}>
+        <button
+          type="button"
+          className="btn btn-ghost clear-btn"
+          onClick={clearAll}
+        >
           <Eraser size={18} strokeWidth={2} aria-hidden />
           Clear
         </button>
@@ -179,7 +273,9 @@ function Scrubber() {
 
       {result && (
         <>
-          <h3 className="scrub-heading">Review</h3>
+          <h3 id="scrub-review" className="scrub-heading">
+            Review
+          </h3>
           <pre className="scrub-out">{highlightScrubbed(result.scrubbed)}</pre>
           <h3 className="scrub-heading">Hidden details</h3>
           <p className="scrub-map-note">

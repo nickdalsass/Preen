@@ -650,7 +650,7 @@ body {
 
 .scrub-intro {
   text-align: center;
-  margin: 0.5rem auto 2rem;
+  margin: 0.35rem auto 1.1rem;
   max-width: 28rem;
 }
 
@@ -674,8 +674,8 @@ body {
 .scrub-drop {
   border: 1.5px dashed var(--line);
   border-radius: 0.85rem;
-  padding: 1.25rem;
-  margin-bottom: 1rem;
+  padding: 1.1rem;
+  margin-bottom: 0.45rem;
   text-align: center;
   color: var(--muted);
 }
@@ -723,8 +723,86 @@ body {
   transition: transform 0.15s ease;
 }
 
+.soap-fly {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.soap-fly-bubble {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--soap) 35%, white);
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.95),
+    color-mix(in srgb, var(--soap) 22%, white) 55%,
+    color-mix(in srgb, var(--soap) 40%, white)
+  );
+  box-shadow: inset -2px -3px 6px color-mix(in srgb, var(--soap) 18%, transparent);
+  opacity: 0;
+  animation-name: soap-bubble-pop;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+.soap-fly-bar {
+  position: absolute;
+  top: -14%;
+  right: -12%;
+  width: min(98vw, 44rem);
+  height: auto;
+  transform-origin: center;
+  animation: soap-scrub 1.25s cubic-bezier(0.33, 0.05, 0.2, 1) forwards;
+}
+
+@keyframes soap-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) translateY(12px);
+  }
+  25% {
+    opacity: 0.85;
+    transform: scale(1.05) translateY(0);
+  }
+  70% {
+    opacity: 0.75;
+    transform: scale(1) translateY(-18px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9) translateY(-40px);
+  }
+}
+
+@keyframes soap-scrub {
+  0% {
+    transform: translate(0, 0) rotate(-38deg) scale(1.18);
+  }
+  45% {
+    transform: translate(-42vw, 48vh) rotate(-12deg) scale(1.28);
+  }
+  100% {
+    transform: translate(-108vw, 118vh) rotate(28deg) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soap-fly-bar,
+  .soap-fly-bubble {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 .clear-btn {
   gap: 0.45rem;
+}
+
+.scrub > .field {
+  margin-top: 0.85rem;
 }
 
 .scrub-label {
@@ -745,6 +823,7 @@ body {
   background: var(--bg);
   resize: vertical;
   line-height: 1.45;
+  min-height: calc(13.35lh + 1.5rem);
 }
 
 .scrub-input:focus {
@@ -753,8 +832,9 @@ body {
 }
 
 .scrub-heading {
-  margin: 1.25rem 0 0.5rem;
-  font-size: 1.05rem;
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.22rem;
+  font-weight: 700;
 }
 
 .scrub-out {

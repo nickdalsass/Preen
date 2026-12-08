@@ -8,8 +8,7 @@ export type NerHit = {
 };
 
 export type NerToWorker =
-  | { type: "init" }
-  | { type: "analyze"; id: number; text: string };
+  { type: "init" } | { type: "analyze"; id: number; text: string };
 
 export type NerFromWorker =
   | { type: "ready" }
