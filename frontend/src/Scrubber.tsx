@@ -201,8 +201,8 @@ function Scrubber() {
       <header className="scrub-intro">
         <h2 className="scrub-title">Scrub Away PII</h2>
         <p className="scrub-sub">
-          Paste a discharge sheet, redact identifiers here on your device, then
-          review the placeholders before anything is sent.
+          Paste a document with PII, redact identifiers here on your device,
+          then review the placeholders before anything is sent.
         </p>
       </header>
 
