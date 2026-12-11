@@ -79,10 +79,10 @@ The browser scrubs it and the user sees the highlighted spans, fixes anything mi
 
 ## cloud resources
 
-Two EC2s in one VPC. Public edge host: nginx (React static + `/api` reverse proxy) — this is what the internet gateway hits. Private app host: FastAPI, MySQL, and vLLM. Browser NER runs on the user's device.
-Private network / security groups: only nginx can reach the API; MySQL and vLLM stay off the public internet.
+Two EC2s in one VPC. Public edge host (`t3.micro`/`t3.small`): nginx (React static + `/api` reverse proxy) — this is what the internet gateway hits. Private app host (`t3.xlarge` 16 GiB preferred, `t3.large` 8 GiB minimum): FastAPI, MySQL, and CPU vLLM (SmolLM2-360M). Browser NER runs on the user's device.
+Private network / security groups: only nginx can reach the API; MySQL and vLLM stay off the public internet. See [architecture.md](architecture.md) for the sizing rationale.
 Database volume: saved results survive restarts.
-vLLM server: `HuggingFaceTB/SmolLM2-135M-Instruct` for condensing scrubbed discharge text.
+vLLM server: `HuggingFaceTB/SmolLM2-360M-Instruct` for condensing scrubbed discharge text.
 
 ## architecture
 
@@ -106,12 +106,12 @@ Raw text never leaves the browser. Only scrubbed text goes to the API.
 - Frontend: React + TypeScript (Vite), served by nginx
 - Edge: nginx (static files + reverse proxy to the API)
 - Database: MySQL
-- Model: `HuggingFaceTB/SmolLM2-135M-Instruct` served with vLLM
+- Model: `HuggingFaceTB/SmolLM2-360M-Instruct` served with vLLM
 - Browser scrubber: regex rules plus a small NER model
 
 ## browser-side model
 
-The identifier scrubber runs in the browser: `OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1-onnx-android` (ONNX, 33M parameters) via Transformers.js, as a token classifier, with a regex layer alongside it. The server-side model is separate `HuggingFaceTB/SmolLM2-135M-Instruct` on vLLM and only ever sees scrubbed text.
+The identifier scrubber runs in the browser: `OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1-onnx-android` (ONNX, 33M parameters) via Transformers.js, as a token classifier, with a regex layer alongside it. The server-side model is separate `HuggingFaceTB/SmolLM2-360M-Instruct` on vLLM and only ever sees scrubbed text.
 
 ### how scrubbing works
 
@@ -172,6 +172,6 @@ The server only ever receives placeholders, so a database leak or a compromised 
 
 ## limitations
 
-A 135M-parameter model is small. It follows a fixed format reasonably well but can drop or invent details, so the output is a draft that a person has to read before relying on it.
+A 360M-parameter model is still small. It follows a fixed format reasonably well but can drop or invent details, so the output is a draft that a person has to read before relying on it.
 Regex and NER miss things, especially unusual names and loosely formatted dates. That is why there is a review step.
 Where the placeholder mapping is kept (browser only, so it does not follow the user to another device) is a deliberate trade-off.

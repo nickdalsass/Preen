@@ -31,7 +31,7 @@ def reject_raw_pii(text: str) -> None:
 def call_vllm(scrubbed: str) -> str:
     base = os.environ.get("VLLM_BASE_URL", "http://vllm:8000/v1").rstrip("/")
     model = os.environ.get(
-        "VLLM_MODEL", "HuggingFaceTB/SmolLM2-135M-Instruct"
+        "VLLM_MODEL", "HuggingFaceTB/SmolLM2-360M-Instruct"
     )
     body = json.dumps(
         {
