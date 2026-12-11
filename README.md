@@ -139,7 +139,7 @@ Set up .env and fill in your own values. Nothing secret is committed.
 docker compose up -d --build
 ```
 
-The first start downloads the model weights, so give it a few minutes. I will use a large enough instance so we can avoid setting up swaps, lest we hit our cap.
+The first start pulls the CPU vLLM image and downloads SmolLM2 weights into the `hf_cache` volume — give it several minutes. vLLM stays on the private compose network (`http://vllm:8000`); the app reads `VLLM_BASE_URL` / `VLLM_MODEL` from `.env`. Only nginx is published on host `8080`.
 
 ### create an admin account for my dev work
 
