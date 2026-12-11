@@ -314,3 +314,8 @@ export function saveScrubState(state: ScrubState): void {
 export function clearScrubState(): void {
   sessionStorage.removeItem(STORAGE_KEY);
 }
+
+/** Swap [LABEL_n] tokens back using the browser-only map. */
+export function rehydrate(text: string, map: PlaceholderMap): string {
+  return text.replace(/\[[A-Z]+_\d+\]/g, (token) => map[token] ?? token);
+}

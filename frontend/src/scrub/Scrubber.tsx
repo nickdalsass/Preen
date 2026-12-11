@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import { Eraser, FileText, FileUp } from "lucide-react";
+import { Eraser, FileText, FileUp, Sparkles } from "lucide-react";
 import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "../ner/ner";
 import { loadNextSample } from "./fixture";
 import {
   clearScrubState,
   loadScrubState,
+  rehydrate,
   saveScrubState,
   scrubTextWithNer,
   type ScrubState,
@@ -101,15 +102,26 @@ function Scrubber() {
   const [busy, setBusy] = useState(false);
   const [soaping, setSoaping] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generated, setGenerated] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [genError, setGenError] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeNer((s) => setNerStatus(s));
   }, []);
 
+  function clearGenerated() {
+    setGenerated(null);
+    setSheet(null);
+    setGenError(null);
+  }
+
   function persistDraft(text: string, next: ScrubState | null) {
     setRaw(text);
     setResult(next);
     setMapOpen(false);
+    clearGenerated();
     if (!text && !next) {
       clearScrubState();
       return;
@@ -170,7 +182,49 @@ function Scrubber() {
     persistDraft("", null);
   }
 
+  async function applyGenerate() {
+    if (!result?.scrubbed || generating || busy) return;
+    setGenerating(true);
+    setGenError(null);
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scrubbed: result.scrubbed }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        generated?: string;
+        detail?: string;
+      };
+      if (!res.ok) {
+        throw new Error(
+          typeof data.detail === "string" ? data.detail : "Generate failed",
+        );
+      }
+      if (!data.generated) throw new Error("Generate failed");
+      setGenerated(data.generated);
+      setSheet(rehydrate(data.generated, result.map));
+      const el = document.getElementById("scrub-sheet");
+      if (el) {
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        if (reduceMotion) el.scrollIntoView({ behavior: "auto", block: "start" });
+        else await smoothScrollTo(el, SCROLL_MS);
+      }
+    } catch (err) {
+      console.error(err);
+      setGenError(err instanceof Error ? err.message : "Generate failed");
+      setGenerated(null);
+      setSheet(null);
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   const canScrub = nerStatus === "ready" && !!raw.trim() && !busy;
+  const canGenerate = !!result?.scrubbed && !generating && !busy;
 
   return (
     <section className="scrub">
@@ -315,6 +369,39 @@ function Scrubber() {
                 ? "Show less"
                 : `Show all ${Object.keys(result.map).length}`}
             </button>
+          )}
+
+          <div className="scrub-actions scrub-gen-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={!canGenerate}
+              onClick={() => void applyGenerate()}
+            >
+              <Sparkles size={18} strokeWidth={2} aria-hidden />
+              {generating ? "Generating…" : "Generate"}
+            </button>
+          </div>
+          {genError && <p className="scrub-gen-error">{genError}</p>}
+        </>
+      )}
+
+      {sheet && (
+        <>
+          <h3 id="scrub-sheet" className="scrub-heading">
+            Patient sheet
+          </h3>
+          <p className="scrub-map-note">
+            Placeholders put back on this device. Read before you rely on it.
+          </p>
+          <pre className="scrub-out">{sheet}</pre>
+          {generated && generated !== sheet && (
+            <>
+              <h3 className="scrub-heading">As returned (still scrubbed)</h3>
+              <pre className="scrub-out">
+                {highlightScrubbed(generated)}
+              </pre>
+            </>
           )}
         </>
       )}

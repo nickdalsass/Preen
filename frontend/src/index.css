@@ -901,6 +901,16 @@ body {
   padding-left: 1.5rem;
 }
 
+.scrub-gen-actions {
+  margin-top: 1.35rem;
+}
+
+.scrub-gen-error {
+  margin: 0.75rem 0 0;
+  color: var(--cross);
+  font-size: 0.92rem;
+}
+
 .admin-title {
   margin: 0 0 1rem;
   font-family: var(--font-brand);
