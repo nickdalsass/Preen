@@ -18,6 +18,7 @@ from app.auth import (
     verify_password,
 )
 from app.database import get_db, init_db
+from app.generate import call_vllm, reject_raw_pii
 
 
 @asynccontextmanager
@@ -45,9 +46,22 @@ class CreateUserBody(BaseModel):
     role: str = Field(default="user", pattern="^(user|admin)$")
 
 
+class GenerateBody(BaseModel):
+    scrubbed: str = Field(min_length=1, max_length=20000)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/generate")
+def generate(
+    body: GenerateBody,
+    _user: Annotated[dict, Depends(current_user)],
+):
+    reject_raw_pii(body.scrubbed)
+    return {"generated": call_vllm(body.scrubbed)}
 
 
 @app.post("/signup")
