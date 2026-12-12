@@ -174,8 +174,7 @@ function PatientSheetDoc({
   );
 }
 
-export async function downloadPatientSheetPdf(sheet: string): Promise<void> {
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+export async function patientSheetPdfUrl(sheet: string): Promise<string> {
   const savedAt = new Date().toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -184,7 +183,12 @@ export async function downloadPatientSheetPdf(sheet: string): Promise<void> {
   const blob = await pdf(
     <PatientSheetDoc sheet={sheet} logoSrc={logoSrc} savedAt={savedAt} />,
   ).toBlob();
-  const url = URL.createObjectURL(blob);
+  return URL.createObjectURL(blob);
+}
+
+export async function downloadPatientSheetPdf(sheet: string): Promise<void> {
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const url = await patientSheetPdfUrl(sheet);
   const a = document.createElement("a");
   a.href = url;
   a.download = `preen-visit-summary-${stamp}.pdf`;
