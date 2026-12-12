@@ -1,18 +1,50 @@
-import { useEffect, useState } from "react";
-import type { ChangeEvent, DragEvent } from "react";
-import { Download, Eraser, FileText, FileUp, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, DragEvent, MouseEvent as ReactMouseEvent } from "react";
+import {
+  Download,
+  Eraser,
+  FileText,
+  FileUp,
+  Pencil,
+  Sparkles,
+  Undo2,
+} from "lucide-react";
 import NerLoading, { GENERATE_MESSAGES } from "../ner/NerLoading";
 import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "../ner/ner";
 import { loadNextSample } from "./fixture";
 import { downloadPatientSheetPdf } from "./PatientSheetPdf";
 import {
+  REDACT_LABELS,
   clearScrubState,
   loadScrubState,
+  redactSpan,
   rehydrate,
+  restoreToken,
   saveScrubState,
   scrubTextWithNer,
   type ScrubState,
 } from "./scrub";
+
+type ReviewPopover =
+  | { kind: "restore"; token: string; top: number; left: number }
+  | { kind: "redact"; start: number; end: number; top: number; left: number };
+
+function selectionOffsets(
+  root: HTMLElement,
+  range: Range,
+): { start: number; end: number } | null {
+  try {
+    const pre = document.createRange();
+    pre.selectNodeContents(root);
+    pre.setEnd(range.startContainer, range.startOffset);
+    const start = pre.toString().length;
+    const end = start + range.toString().length;
+    if (end <= start) return null;
+    return { start, end };
+  } catch {
+    return null;
+  }
+}
 
 const SOAP_SWIPE_MS = 1250;
 const SCROLL_MS = 900;
@@ -67,6 +99,7 @@ const TYPE_LABELS: Record<string, string> = {
   DATE: "Date",
   ADDR: "Street address",
   NAME: "Patient name",
+  OTHER: "Other",
 };
 
 function friendlyLabel(token: string) {
@@ -79,19 +112,6 @@ function friendlyLabel(token: string) {
       .replace(/_/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
   return Number(m[2]) > 1 ? `${name} (${m[2]})` : name;
-}
-
-function highlightScrubbed(text: string) {
-  const parts = text.split(/(\[[A-Z]+_\d+\])/g);
-  return parts.map((part, i) =>
-    /^\[[A-Z]+_\d+\]$/.test(part) ? (
-      <mark key={i} className="scrub-mark">
-        {part}
-      </mark>
-    ) : (
-      <span key={i}>{part}</span>
-    ),
-  );
 }
 
 function Scrubber() {
@@ -110,10 +130,66 @@ function Scrubber() {
   const [sheet, setSheet] = useState<string | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [savingPdf, setSavingPdf] = useState(false);
+  const [popover, setPopover] = useState<ReviewPopover | null>(null);
+  const [reviewUndo, setReviewUndo] = useState<ScrubState | null>(null);
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     return subscribeNer((s) => setNerStatus(s));
   }, []);
+
+  useEffect(() => {
+    if (!popover) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPopover(null);
+    };
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (popoverRef.current?.contains(t)) return;
+      if (
+        t instanceof Element &&
+        t.closest(".scrub-mark-edit")
+      ) {
+        return;
+      }
+      setPopover(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [popover]);
+
+  useEffect(() => {
+    if (!reviewUndo) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (e.key !== "z" && e.key !== "Z") return;
+      const el = e.target;
+      if (
+        el instanceof HTMLElement &&
+        el.closest("textarea, input, [contenteditable='true']")
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setResult(reviewUndo);
+      saveScrubState(reviewUndo);
+      setSheet(null);
+      setGenError(null);
+      setGenOverlay(false);
+      setGenReady(false);
+      setGenerating(false);
+      setReviewUndo(null);
+      setPopover(null);
+      window.getSelection()?.removeAllRanges();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [reviewUndo]);
 
   function clearGenerated() {
     setSheet(null);
@@ -127,12 +203,109 @@ function Scrubber() {
     setRaw(text);
     setResult(next);
     setMapOpen(false);
+    setPopover(null);
+    setReviewUndo(null);
     clearGenerated();
     if (!text && !next) {
       clearScrubState();
       return;
     }
     saveScrubState(next ?? { raw: text, scrubbed: "", map: {} });
+  }
+
+  function applyReviewEdit(next: ScrubState) {
+    if (!result) return;
+    if (
+      next.scrubbed === result.scrubbed &&
+      JSON.stringify(next.map) === JSON.stringify(result.map)
+    ) {
+      setPopover(null);
+      window.getSelection()?.removeAllRanges();
+      return;
+    }
+    setReviewUndo(result);
+    setResult(next);
+    clearGenerated();
+    saveScrubState(next);
+    setPopover(null);
+    window.getSelection()?.removeAllRanges();
+  }
+
+  function undoReviewEdit() {
+    if (!reviewUndo) return;
+    setResult(reviewUndo);
+    saveScrubState(reviewUndo);
+    clearGenerated();
+    setReviewUndo(null);
+    setPopover(null);
+    window.getSelection()?.removeAllRanges();
+  }
+
+  function openRestore(
+    token: string,
+    e: ReactMouseEvent<HTMLButtonElement>,
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    setPopover({
+      kind: "restore",
+      token,
+      top: r.bottom + 6,
+      left: r.left + r.width / 2,
+    });
+  }
+
+  function onReviewMouseUp() {
+    const root = reviewRef.current;
+    if (!root || !result?.scrubbed) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.commonAncestorContainer)) return;
+    if (
+      range.commonAncestorContainer instanceof Element &&
+      range.commonAncestorContainer.closest(".scrub-mark-edit")
+    ) {
+      return;
+    }
+    const offsets = selectionOffsets(root, range);
+    if (!offsets) return;
+    const picked = result.scrubbed.slice(offsets.start, offsets.end);
+    if (!picked.trim()) return;
+    if (/^\[[A-Z]+_\d+\]$/.test(picked.trim())) return;
+    if (/\[[A-Z]+_\d+\]/.test(picked)) return;
+    const rect = range.getBoundingClientRect();
+    setPopover({
+      kind: "redact",
+      start: offsets.start,
+      end: offsets.end,
+      top: rect.bottom + 6,
+      left: rect.left + rect.width / 2,
+    });
+  }
+
+  function renderScrubbed(text: string) {
+    return text.split(/(\[[A-Z]+_\d+\])/g).map((part, i) =>
+      /^\[[A-Z]+_\d+\]$/.test(part) ? (
+        <span key={i} className="scrub-mark-wrap">
+          <mark className="scrub-mark">
+            <span className="scrub-mark-text">{part}</span>
+          </mark>
+          <button
+            type="button"
+            className="scrub-mark-edit"
+            aria-label={`Edit ${friendlyLabel(part)}`}
+            title="Edit placeholder"
+            onClick={(e) => openRestore(part, e)}
+          >
+            <Pencil size={12} strokeWidth={2.25} aria-hidden />
+          </button>
+        </span>
+      ) : (
+        <span key={i}>{part}</span>
+      ),
+    );
   }
 
   async function applyScrub(text: string) {
@@ -370,7 +543,83 @@ function Scrubber() {
           <h3 id="scrub-review" className="scrub-heading">
             Review and Generate
           </h3>
-          <pre className="scrub-out">{highlightScrubbed(result.scrubbed)}</pre>
+          <div className="scrub-review-toolbar">
+            <p className="scrub-map-note">
+              Hover a mark to restore, or highlight text the scrubber missed to
+              redact it.
+            </p>
+            {reviewUndo && (
+              <button
+                type="button"
+                className="btn-text scrub-review-undo"
+                title="Undo last edit (⌘Z / Ctrl+Z)"
+                onClick={undoReviewEdit}
+              >
+                <Undo2 size={14} strokeWidth={2.25} aria-hidden />
+                Undo last edit
+              </button>
+            )}
+          </div>
+          <div
+            ref={reviewRef}
+            className="scrub-out scrub-review"
+            onMouseUp={onReviewMouseUp}
+          >
+            {renderScrubbed(result.scrubbed)}
+          </div>
+          {popover && (
+            <div
+              ref={popoverRef}
+              className="scrub-review-pop"
+              style={{ top: popover.top, left: popover.left }}
+              role="dialog"
+              aria-label={
+                popover.kind === "restore" ? "Restore placeholder" : "Redact highlight"
+              }
+            >
+              {popover.kind === "restore" ? (
+                <>
+                  <p className="scrub-review-pop-label">
+                    {friendlyLabel(popover.token)}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-text"
+                    onClick={() =>
+                      applyReviewEdit(restoreToken(result, popover.token))
+                    }
+                  >
+                    Restore original
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="scrub-review-pop-label">Redact as</p>
+                  <div className="scrub-review-pop-types">
+                    {REDACT_LABELS.map((label) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className="scrub-review-pop-type"
+                        onClick={() =>
+                          applyReviewEdit(
+                            redactSpan(
+                              result,
+                              popover.start,
+                              popover.end,
+                              label,
+                            ),
+                          )
+                        }
+                      >
+                        {TYPE_LABELS[label] ?? label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           <h3 className="scrub-heading">Hidden details</h3>
           <p className="scrub-map-note">
             Kept only in this browser until you clear them.

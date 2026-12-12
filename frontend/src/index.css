@@ -878,11 +878,135 @@ body {
   background: #fafafa;
 }
 
+.scrub-review-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin: -0.15rem 0 0.75rem;
+}
+
+.scrub-review-toolbar .scrub-map-note {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+
+.scrub-review-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  font-size: 0.88rem;
+}
+
+.scrub-review {
+  user-select: text;
+  cursor: text;
+}
+
+/* Wrap is only as wide as the token; absolute pencil does not enlarge hit box. */
+.scrub-mark-wrap {
+  position: relative;
+  display: inline;
+}
+
 .scrub-mark {
   background: color-mix(in srgb, var(--chick) 55%, white);
   color: var(--ink);
   padding: 0.05em 0.2em;
   border-radius: 0.25rem;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.scrub-mark-text {
+  pointer-events: none;
+}
+
+/* To the right of the word; visible on wrap:hover (token or pencil). */
+.scrub-mark-edit {
+  appearance: none;
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: 0.05em;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.12em;
+  border: none;
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--chick) 55%, white);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+  transition:
+    opacity 0.12s ease 0.45s,
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.scrub-mark-wrap:hover .scrub-mark-edit,
+.scrub-mark-wrap:focus-within .scrub-mark-edit,
+.scrub-mark-edit:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s, 0s, 0s;
+}
+
+.scrub-mark-edit:hover,
+.scrub-mark-edit:focus-visible {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--chick) 40%, white);
+}
+
+.scrub-review-pop {
+  position: fixed;
+  z-index: 40;
+  transform: translateX(-50%);
+  min-width: 10rem;
+  max-width: min(18rem, calc(100vw - 1.5rem));
+  padding: 0.65rem 0.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.scrub-review-pop-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.scrub-review-pop-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.scrub-review-pop-type {
+  appearance: none;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.28rem 0.65rem;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.scrub-review-pop-type:hover {
+  background: color-mix(in srgb, var(--line) 80%, var(--soap));
+  border-color: color-mix(in srgb, var(--ink) 40%, var(--soap));
 }
 
 .scrub-map-note {
