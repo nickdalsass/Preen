@@ -6,8 +6,8 @@
   --soap: #3d8fd1;
   --chick: #f2d15a;
   --cross: #e03131;
-  --font-brand: "Bagel Display", Georgia, serif;
-  --font-body: "Figtree", sans-serif;
+  --font-brand: "Spicy Rice", Georgia, serif;
+  --font-body: "Nunito", "Segoe UI", sans-serif;
 }
 
 *,
@@ -242,9 +242,9 @@ body {
 .how-brand {
   margin: 0;
   font-family: var(--font-brand);
-  font-size: clamp(2.6rem, 9vw, 3.75rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.75rem, 9vw, 3.9rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 0.95;
 }
 
@@ -253,8 +253,8 @@ body {
   max-width: 26rem;
   color: var(--muted);
   font-size: 1.08rem;
-  font-weight: 500;
-  line-height: 1.45;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .how-steps {
@@ -315,6 +315,22 @@ body {
   font-size: 0.95rem;
   font-weight: 500;
   min-height: 2.6em;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease;
+}
+
+.how-hint-out {
+  opacity: 0;
+  transform: translateY(0.2em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-hint {
+    transition: none;
+  }
 }
 
 .how-note {
@@ -351,7 +367,7 @@ body {
 }
 
 .how-pii-pop {
-  animation: how-pop 0.22s ease forwards;
+  animation: how-pop 0.26s ease forwards;
 }
 
 .how-token {
@@ -381,10 +397,17 @@ body {
   min-height: 3rem;
 }
 
+.how-scrub-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .how-count {
   margin: 0;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
@@ -398,15 +421,17 @@ body {
   flex-shrink: 0;
 }
 
-.how-gen {
+/* After .btn in cascade via higher specificity (.btn.how-gen). */
+.btn.how-gen {
   gap: 0.5rem;
   background: var(--soap);
   border-color: color-mix(in srgb, var(--soap) 72%, var(--ink));
   color: #fff;
 }
 
-.how-gen:hover {
+.btn.how-gen:hover {
   background: color-mix(in srgb, var(--soap) 82%, var(--ink));
+  border-color: color-mix(in srgb, var(--soap) 55%, var(--ink));
   transform: none;
 }
 
@@ -511,8 +536,8 @@ body {
   margin: 0;
   font-family: var(--font-brand);
   font-size: clamp(3rem, 10vw, 4.75rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 0.95;
   animation: rise 0.7s ease 0.12s both;
 }
@@ -623,8 +648,8 @@ body {
     calc(8vw * var(--auth-scale)),
     calc(3.25rem * var(--auth-scale))
   );
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 1;
 }
 
@@ -807,8 +832,8 @@ body {
 .app-brand {
   font-family: var(--font-brand);
   font-size: 2.55rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 1;
 }
 
@@ -841,8 +866,10 @@ body {
 .app-bar-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.15rem;
+  /* Wider between ? and logout; pull closer to email (offsets .app-bar gap). */
+  gap: 0.6rem;
   flex-shrink: 0;
+  margin-left: -0.75rem;
 }
 
 .app-user {
@@ -886,6 +913,10 @@ body {
   .app-user {
     max-width: 7.5rem;
     font-size: 0.82rem;
+  }
+
+  .app-bar-actions {
+    margin-left: -0.35rem;
   }
 }
 
@@ -959,8 +990,8 @@ body {
   margin: 0 0 0.65rem;
   font-family: var(--font-brand);
   font-size: clamp(2.1rem, 5vw, 2.85rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 1.05;
 }
 
@@ -1191,13 +1222,15 @@ body {
   border-radius: 0.25rem;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+  cursor: pointer;
 }
 
 .scrub-mark-text {
   pointer-events: none;
 }
 
-/* To the right of the word; visible on wrap:hover (token or pencil). */
+/* Pencil stays up after the mark is clicked (.is-pinned). */
+
 .scrub-mark-edit {
   appearance: none;
   position: absolute;
@@ -1217,18 +1250,13 @@ body {
   opacity: 0;
   pointer-events: none;
   z-index: 2;
-  transition:
-    opacity 0.12s ease 0.45s,
-    background 0.12s ease,
-    color 0.12s ease;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
 }
 
-.scrub-mark-wrap:hover .scrub-mark-edit,
-.scrub-mark-wrap:focus-within .scrub-mark-edit,
+.scrub-mark-wrap.is-pinned .scrub-mark-edit,
 .scrub-mark-edit:focus-visible {
   opacity: 1;
   pointer-events: auto;
-  transition-delay: 0s, 0s, 0s;
 }
 
 .scrub-mark-edit:hover,
@@ -1255,6 +1283,10 @@ body {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--muted);
+}
+
+.scrub-review-pop-label-spaced {
+  margin-top: 0.75rem;
 }
 
 .scrub-review-pop-types {
@@ -1400,6 +1432,8 @@ body {
   margin: 0 0 1rem;
   font-family: var(--font-brand);
   font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 .admin-form {
