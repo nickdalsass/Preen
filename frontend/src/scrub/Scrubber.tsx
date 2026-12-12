@@ -19,6 +19,7 @@ import {
   loadScrubState,
   redactSpan,
   rehydrate,
+  relabelToken,
   restoreToken,
   saveScrubState,
   scrubTextWithNer,
@@ -131,6 +132,7 @@ function Scrubber() {
   const [genError, setGenError] = useState<string | null>(null);
   const [savingPdf, setSavingPdf] = useState(false);
   const [popover, setPopover] = useState<ReviewPopover | null>(null);
+  const [pinnedMark, setPinnedMark] = useState<string | null>(null);
   const [reviewUndo, setReviewUndo] = useState<ScrubState | null>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -140,20 +142,24 @@ function Scrubber() {
   }, []);
 
   useEffect(() => {
-    if (!popover) return;
+    if (!popover && !pinnedMark) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPopover(null);
+      if (e.key === "Escape") {
+        setPopover(null);
+        setPinnedMark(null);
+      }
     };
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (popoverRef.current?.contains(t)) return;
       if (
         t instanceof Element &&
-        t.closest(".scrub-mark-edit")
+        t.closest(".scrub-mark-wrap")
       ) {
         return;
       }
       setPopover(null);
+      setPinnedMark(null);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onDown);
@@ -161,7 +167,7 @@ function Scrubber() {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onDown);
     };
-  }, [popover]);
+  }, [popover, pinnedMark]);
 
   useEffect(() => {
     if (!reviewUndo) return;
@@ -185,6 +191,7 @@ function Scrubber() {
       setGenerating(false);
       setReviewUndo(null);
       setPopover(null);
+      setPinnedMark(null);
       window.getSelection()?.removeAllRanges();
     };
     document.addEventListener("keydown", onKey);
@@ -204,6 +211,7 @@ function Scrubber() {
     setResult(next);
     setMapOpen(false);
     setPopover(null);
+    setPinnedMark(null);
     setReviewUndo(null);
     clearGenerated();
     if (!text && !next) {
@@ -220,6 +228,7 @@ function Scrubber() {
       JSON.stringify(next.map) === JSON.stringify(result.map)
     ) {
       setPopover(null);
+      setPinnedMark(null);
       window.getSelection()?.removeAllRanges();
       return;
     }
@@ -228,6 +237,7 @@ function Scrubber() {
     clearGenerated();
     saveScrubState(next);
     setPopover(null);
+    setPinnedMark(null);
     window.getSelection()?.removeAllRanges();
   }
 
@@ -238,7 +248,13 @@ function Scrubber() {
     clearGenerated();
     setReviewUndo(null);
     setPopover(null);
+    setPinnedMark(null);
     window.getSelection()?.removeAllRanges();
+  }
+
+  function pinMark(token: string) {
+    setPopover(null);
+    setPinnedMark(token);
   }
 
   function openRestore(
@@ -247,6 +263,7 @@ function Scrubber() {
   ) {
     e.preventDefault();
     e.stopPropagation();
+    setPinnedMark(token);
     const r = e.currentTarget.getBoundingClientRect();
     setPopover({
       kind: "restore",
@@ -288,8 +305,32 @@ function Scrubber() {
   function renderScrubbed(text: string) {
     return text.split(/(\[[A-Z]+_\d+\])/g).map((part, i) =>
       /^\[[A-Z]+_\d+\]$/.test(part) ? (
-        <span key={i} className="scrub-mark-wrap">
-          <mark className="scrub-mark">
+        <span
+          key={i}
+          className={
+            pinnedMark === part
+              ? "scrub-mark-wrap is-pinned"
+              : "scrub-mark-wrap"
+          }
+        >
+          <mark
+            className="scrub-mark"
+            role="button"
+            tabIndex={0}
+            aria-label={`Select ${friendlyLabel(part)}`}
+            aria-pressed={pinnedMark === part}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              pinMark(part);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                pinMark(part);
+              }
+            }}
+          >
             <span className="scrub-mark-text">{part}</span>
           </mark>
           <button
@@ -297,6 +338,7 @@ function Scrubber() {
             className="scrub-mark-edit"
             aria-label={`Edit ${friendlyLabel(part)}`}
             title="Edit placeholder"
+            tabIndex={pinnedMark === part ? 0 : -1}
             onClick={(e) => openRestore(part, e)}
           >
             <Pencil size={12} strokeWidth={2.25} aria-hidden />
@@ -545,7 +587,7 @@ function Scrubber() {
           </h3>
           <div className="scrub-review-toolbar">
             <p className="scrub-map-note">
-              Hover a mark to restore, or highlight text the scrubber missed to
+              Click a mark to edit it, or highlight text the scrubber missed to
               redact it.
             </p>
             {reviewUndo && (
@@ -574,7 +616,9 @@ function Scrubber() {
               style={{ top: popover.top, left: popover.left }}
               role="dialog"
               aria-label={
-                popover.kind === "restore" ? "Restore placeholder" : "Redact highlight"
+                popover.kind === "restore"
+                  ? "Edit placeholder"
+                  : "Redact highlight"
               }
             >
               {popover.kind === "restore" ? (
@@ -591,6 +635,28 @@ function Scrubber() {
                   >
                     Restore original
                   </button>
+                  <p className="scrub-review-pop-label scrub-review-pop-label-spaced">
+                    Reidentify as
+                  </p>
+                  <div className="scrub-review-pop-types">
+                    {REDACT_LABELS.filter((label) => {
+                      const m = /^\[([A-Z]+)_\d+\]$/.exec(popover.token);
+                      return !m || m[1] !== label;
+                    }).map((label) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className="scrub-review-pop-type"
+                        onClick={() =>
+                          applyReviewEdit(
+                            relabelToken(result, popover.token, label),
+                          )
+                        }
+                      >
+                        {TYPE_LABELS[label] ?? label}
+                      </button>
+                    ))}
+                  </div>
                 </>
               ) : (
                 <>
