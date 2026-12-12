@@ -21,15 +21,6 @@ CREATE TABLE IF NOT EXISTS sessions (
   revoked_at DATETIME NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-
-CREATE TABLE IF NOT EXISTS documents (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  owner_id INT NOT NULL,
-  scrubbed_input TEXT NOT NULL,
-  generated_output TEXT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
-);
 """
 
 
