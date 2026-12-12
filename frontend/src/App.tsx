@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { LogOut, User } from "lucide-react";
+import { CircleHelp, LogOut, User } from "lucide-react";
 import Auth from "./auth/Auth";
 import Admin from "./auth/Admin";
+import HowItWorks from "./HowItWorks";
 import NerLoading from "./ner/NerLoading";
 import Scrubber from "./scrub/Scrubber";
 import {
@@ -29,9 +30,11 @@ const bubbles = [
   { size: 22, top: "48%", left: "18%", duration: 23, delay: 3.5, path: "a" },
 ];
 
-function viewFromHash(): "home" | "auth" {
+function viewFromHash(): "home" | "auth" | "about" {
   const hash = window.location.hash.slice(1);
-  return hash === "login" || hash === "signup" ? "auth" : "home";
+  if (hash === "login" || hash === "signup") return "auth";
+  if (hash === "about" || hash === "how") return "about";
+  return "home";
 }
 
 function Bubbles() {
@@ -58,7 +61,7 @@ function Bubbles() {
 function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<"home" | "auth">(viewFromHash);
+  const [view, setView] = useState<"home" | "auth" | "about">(viewFromHash);
   const [tab, setTab] = useState<AppTab>("scrub");
   const [nerStatus, setNerStatus] = useState<NerStatus>(getNerStatus);
   const [justLoggedIn, setJustLoggedIn] = useState(false);
@@ -100,6 +103,16 @@ function App() {
     setView("auth");
   }
 
+  function goAbout() {
+    window.location.hash = "about";
+    setView("about");
+  }
+
+  function leaveAbout() {
+    window.location.hash = "";
+    setView("home");
+  }
+
   function onLogin(u: SessionUser) {
     setJustLoggedIn(true);
     setUser(u);
@@ -138,6 +151,15 @@ function App() {
       );
     }
 
+    if (view === "about") {
+      return (
+        <main className="page page-how">
+          <Bubbles />
+          <HowItWorks onBack={leaveAbout} signedIn />
+        </main>
+      );
+    }
+
     return (
       <main className="page page-app">
         <Bubbles />
@@ -171,15 +193,26 @@ function App() {
             </nav>
           )}
           <span className="app-user">{user.email}</span>
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={logout}
-            aria-label="Log out"
-            title="Log out"
-          >
-            <LogOut size={20} strokeWidth={2} aria-hidden />
-          </button>
+          <div className="app-bar-actions">
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={goAbout}
+              aria-label="How it works"
+              title="How it works"
+            >
+              <CircleHelp size={20} strokeWidth={2} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={logout}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <LogOut size={20} strokeWidth={2} aria-hidden />
+            </button>
+          </div>
         </header>
         <div className="app-body">
           {user.role === "admin" && tab === "users" ? (
@@ -193,7 +226,7 @@ function App() {
   }
 
   return (
-    <main className="page">
+    <main className={view === "about" ? "page page-how" : "page"}>
       <Bubbles />
 
       {view === "home" ? (
@@ -215,11 +248,13 @@ function App() {
               <User className="icon-user" size={16} strokeWidth={2} aria-hidden />
               Log in
             </button>
-            <a className="btn btn-ghost" href="#about">
+            <button type="button" className="btn btn-ghost" onClick={goAbout}>
               How it works
-            </a>
+            </button>
           </div>
         </div>
+      ) : view === "about" ? (
+        <HowItWorks onBack={goHome} onLogin={goAuth} />
       ) : (
         <Auth onBack={goHome} onLogin={onLogin} />
       )}
