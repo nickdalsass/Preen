@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
+    "@react-pdf/renderer": "^4.9.2",
     "lucide-react": "^1.88.0",
     "openmed": "^4.0.0",
     "react": "^19.3.1",

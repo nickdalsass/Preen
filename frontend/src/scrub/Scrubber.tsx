@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import { Eraser, FileText, FileUp, Sparkles } from "lucide-react";
+import { Download, Eraser, FileText, FileUp, Sparkles } from "lucide-react";
 import NerLoading, { GENERATE_MESSAGES } from "../ner/NerLoading";
 import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "../ner/ner";
 import { loadNextSample } from "./fixture";
+import { downloadPatientSheetPdf } from "./PatientSheetPdf";
 import {
   clearScrubState,
   loadScrubState,
@@ -108,6 +109,7 @@ function Scrubber() {
   const [genOverlay, setGenOverlay] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
+  const [savingPdf, setSavingPdf] = useState(false);
 
   useEffect(() => {
     return subscribeNer((s) => setNerStatus(s));
@@ -234,6 +236,19 @@ function Scrubber() {
     else await smoothScrollTo(el, SCROLL_MS);
   }
 
+  async function saveSheet() {
+    if (!sheet || savingPdf) return;
+    setSavingPdf(true);
+    try {
+      await downloadPatientSheetPdf(sheet);
+    } catch (err) {
+      console.error(err);
+      setGenError(err instanceof Error ? err.message : "PDF save failed");
+    } finally {
+      setSavingPdf(false);
+    }
+  }
+
   const canScrub = nerStatus === "ready" && !!raw.trim() && !busy;
   const canGenerate = !!result?.scrubbed && !generating && !busy && !genOverlay;
 
@@ -319,7 +334,7 @@ function Scrubber() {
           className="scrub-input"
           value={raw}
           onChange={(e) => persistDraft(e.target.value, null)}
-          rows={11}
+          rows={12}
           placeholder="Paste discharge text…"
         />
       </label>
@@ -353,7 +368,7 @@ function Scrubber() {
       {result && (
         <>
           <h3 id="scrub-review" className="scrub-heading">
-            Review
+            Review and Generate
           </h3>
           <pre className="scrub-out">{highlightScrubbed(result.scrubbed)}</pre>
           <h3 className="scrub-heading">Hidden details</h3>
@@ -420,6 +435,17 @@ function Scrubber() {
             Placeholders put back on this device. Read before you rely on it.
           </p>
           <pre className="scrub-out">{sheet}</pre>
+          <div className="scrub-actions scrub-save-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={savingPdf}
+              onClick={() => void saveSheet()}
+            >
+              <Download size={18} strokeWidth={2} aria-hidden />
+              {savingPdf ? "Saving PDF…" : "Save PDF"}
+            </button>
+          </div>
         </>
       )}
     </section>
