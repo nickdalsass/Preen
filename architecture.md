@@ -1,15 +1,21 @@
-# Arcanus architecture
+# Preen architecture
 
 Two EC2 instances in one VPC. The internet gateway only reaches the public edge host; the app stack stays private.
 
 ## Machines
 
-| Role | Subnet | Runs |
-|------|--------|------|
-| **Edge** | public | nginx — serves the React static build and reverse-proxies `/api` |
-| **App** | private | FastAPI + MySQL + vLLM (SmolLM2-135M-Instruct) |
+| Role | Subnet | Runs | Instance (CPU) |
+|------|--------|------|----------------|
+| **Edge** | public | nginx — React static + `/api` reverse proxy | `t3.micro` or `t3.small` |
+| **App** | private | FastAPI + MySQL + vLLM (SmolLM2-360M-Instruct) | **`t3.xlarge` / `t3a.xlarge` (16 GiB, 4 vCPU)** preferred; `t3.large` (8 GiB) is the tight minimum |
 
 Browser-side PII scrubbing (regex + ONNX NER via Transformers.js) runs on the user's device, not on either EC2.
+
+### Why these sizes
+
+- **Edge** only serves static files and proxies; a micro/small box is enough.
+- **App** hosts the heavy piece: CPU vLLM. Locally, 360M already uses ~4 GiB for vLLM alone, plus MySQL and the API. **16 GiB / 4 vCPU** leaves headroom; **8 GiB** can work but is tight. No GPU — SmolLM2-360M is meant to stay on CPU.
+- If you later bump to SmolLM2-1.7B, treat **16 GiB private** as the floor (not optional).
 
 ## Request flow
 
@@ -18,7 +24,7 @@ Browser
   │  HTTPS
   ▼
 ┌─────────────────────────────────────┐
-│  EC2 (public subnet)                │
+│  EC2 public — t3.micro / t3.small   │
 │  nginx                              │
 │   • /        → static React (dist)  │
 │   • /api/*   → proxy to private app │
@@ -26,11 +32,11 @@ Browser
                    │  private network only
                    ▼
 ┌─────────────────────────────────────┐
-│  EC2 (private subnet)               │
+│  EC2 private — t3.xlarge (16 GiB)   │
 │  FastAPI  ←── only public-facing    │
 │    │         service on this host   │
 │    ├── MySQL                        │
-│    └── vLLM (SmolLM2)               │
+│    └── vLLM (SmolLM2-360M, CPU)     │
 └─────────────────────────────────────┘
 ```
 
@@ -47,4 +53,4 @@ Browser
 
 ## Local vs deploy
 
-Local docker compose mirrors the same split: an `nginx` service (static + `/api` proxy), an `app` service (FastAPI), `mysql`, and later `vllm`. Deploy places nginx+static on the public EC2 and app+mysql+vllm on the private EC2.
+Local docker compose mirrors the same split: `nginx` (static + `/api` proxy), `app` (FastAPI), `mysql`, and CPU `vllm` (SmolLM2-360M-Instruct). Only nginx publishes a host port (`8080`). Deploy places nginx+static on the public EC2 and app+mysql+vllm on the private EC2.
