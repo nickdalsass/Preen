@@ -374,6 +374,27 @@ export function restoreToken(state: ScrubState, token: string): ScrubState {
   return { raw: state.raw, scrubbed, map };
 }
 
+/** Change a placeholder's type, e.g. [NAME_1] → [ADDR_2], keeping the value. */
+export function relabelToken(
+  state: ScrubState,
+  token: string,
+  label: string,
+): ScrubState {
+  const value = state.map[token];
+  if (value === undefined) return state;
+  const cur = /^\[([A-Z]+)_\d+\]$/.exec(token);
+  if (cur && cur[1] === label) return state;
+  const mapWithout = { ...state.map };
+  delete mapWithout[token];
+  const next = allocToken(mapWithout, label, value);
+  const scrubbed = state.scrubbed.split(token).join(next);
+  return {
+    raw: state.raw,
+    scrubbed,
+    map: { ...mapWithout, [next]: value },
+  };
+}
+
 /** Redact a character span in scrubbed text as [LABEL_n]. */
 export function redactSpan(
   state: ScrubState,
