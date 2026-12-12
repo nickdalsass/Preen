@@ -187,7 +187,7 @@ export async function patientSheetPdfUrl(sheet: string): Promise<string> {
 }
 
 export async function downloadPatientSheetPdf(sheet: string): Promise<void> {
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const stamp = new Date().toISOString().slice(0, 10);
   const url = await patientSheetPdfUrl(sheet);
   const a = document.createElement("a");
   a.href = url;
