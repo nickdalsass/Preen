@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Sparkles, User } from "lucide-react";
+import { ArrowLeft, FileText, Sparkles, User } from "lucide-react";
+import { patientSheetPdfUrl } from "./scrub/PatientSheetPdf";
+import { rehydrate, type PlaceholderMap } from "./scrub/scrub";
 
 type Seg =
   | { kind: "text"; text: string }
@@ -14,7 +16,7 @@ type Seg =
 const DEMO: Seg[] = [
   {
     kind: "text",
-    text: "COASTAL PLAINS MEDICAL CENTER — Orthopedics after-visit summary\n\nPatient: ",
+    text: "COASTAL PLAINS MEDICAL CENTER - Orthopedics after-visit summary\n\nPatient: ",
   },
   {
     kind: "pii",
@@ -90,8 +92,13 @@ const DEMO: Seg[] = [
 
 const PII_IDS = DEMO.filter((s) => s.kind === "pii").map((s) => s.id);
 
-const SHEET = `## Summary
-[NAME_1] had a grade 1 left ankle sprain after a slip on ice; no fracture; walking boot fitted.
+const DEMO_MAP: PlaceholderMap = Object.fromEntries(
+  DEMO.flatMap((s) => (s.kind === "pii" ? [[s.token, s.text] as const] : [])),
+);
+
+/** What the model would return — still scrubbed, same tokens as the note. */
+const SHEET_SCRUBBED = `## Summary
+[NAME_1] (DOB [DATE_1], MRN [MRN_1]) had a grade 1 left ankle sprain after a slip on ice; no fracture; walking boot fitted.
 
 ## Medications
 - Ibuprofen 600 mg every 8 hours with food for 7 days
@@ -100,9 +107,49 @@ const SHEET = `## Summary
 ## Follow-up
 - Return to [NAME_2], MD on 12/16/2026 at 2:15 PM; bring the boot
 - Seated desk work ok; limit standing for one week
+- Questions: call [PHONE_1] or email [EMAIL_1]
 
 ## Warning signs
 - Chest pain, sudden shortness of breath, or fever over 100.4 F with calf swelling`;
+
+function renderRehydratedSheet(scrubbedSheet: string, map: PlaceholderMap) {
+  // Same browser-only remap as Scrubber (rehydrate); keep token spans so restores stay highlighted.
+  const live = rehydrate(scrubbedSheet, map);
+  return (
+    <pre className="how-note how-sheet" aria-label={live}>
+      {scrubbedSheet.split(/(\[[A-Z]+_\d+\])/g).map((part, i) =>
+        /^\[[A-Z]+_\d+\]$/.test(part) ? (
+          <mark key={i} className="how-token how-token-live">
+            {map[part] ?? part}
+          </mark>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </pre>
+  );
+}
+
+const HINTS_SCRUB = [
+  "Tap the yellow bits. Those are identifiers.",
+  "Each tap scrubs on this device. Nothing is sent yet.",
+  "In the real app you review marks, restore misses, and reclassify before drafting.",
+] as const;
+
+const HINTS_READY = [
+  "Nice. Placeholders only. Draft when you're ready.",
+  "In Review you can restore or reclassify marks before you draft.",
+  "Only scrubbed text is sent. The map stays on this device.",
+] as const;
+
+const HINTS_SHEET = [
+  "The server only saw placeholders.",
+  "Preen puts the real values back on your device before you save.",
+  "Click View sample PDF to open the visit summary in a new tab.",
+] as const;
+
+const HINT_DWELL_MS = 4200;
+const HINT_FADE_MS = 280;
 
 type Props = {
   onBack: () => void;
@@ -116,17 +163,49 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
   const [popping, setPopping] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [stepHint, setStepHint] = useState(0);
+  const [hintOut, setHintOut] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const done = scrubbed.size >= PII_IDS.length;
   const left = PII_IDS.length - scrubbed.size;
+  const hints = sheetOpen ? HINTS_SHEET : done ? HINTS_READY : HINTS_SCRUB;
 
   useEffect(() => {
-    if (done || sheetOpen) return;
-    const id = window.setInterval(() => {
-      setStepHint((n) => (n + 1) % 3);
-    }, 2800);
-    return () => window.clearInterval(id);
+    setStepHint(0);
+    setHintOut(false);
   }, [done, sheetOpen]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setHintOut(true);
+      window.setTimeout(() => {
+        setStepHint((n) => (n + 1) % hints.length);
+        setHintOut(false);
+      }, HINT_FADE_MS);
+    }, HINT_DWELL_MS);
+    return () => window.clearInterval(id);
+  }, [hints]);
+
+  async function openSamplePdf() {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    // Open synchronously from the click so the popup isn't blocked; fill when ready.
+    const tab = window.open("about:blank", "_blank");
+    try {
+      const live = rehydrate(SHEET_SCRUBBED, DEMO_MAP);
+      const url = await patientSheetPdfUrl(live);
+      if (tab) {
+        tab.location.replace(url);
+      } else {
+        window.location.assign(url);
+      }
+    } catch (err) {
+      console.error(err);
+      tab?.close();
+    } finally {
+      setPdfBusy(false);
+    }
+  }
 
   function scrubOne(id: string) {
     if (scrubbed.has(id)) return;
@@ -134,14 +213,15 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
     window.setTimeout(() => {
       setScrubbed((prev) => new Set(prev).add(id));
       setPopping(null);
-    }, 220);
+    }, 260);
   }
 
   function scrubAll() {
     const pending = PII_IDS.filter((id) => !scrubbed.has(id));
     if (pending.length === 0) return;
+    // Stagger ≥ pop so the last chips don't pile up mid-animation.
     pending.forEach((id, i) => {
-      window.setTimeout(() => scrubOne(id), i * 140);
+      window.setTimeout(() => scrubOne(id), i * 280);
     });
   }
 
@@ -150,12 +230,6 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
     setPopping(null);
     setSheetOpen(false);
   }
-
-  const hints = [
-    "Tap the yellow bits — those are identifiers.",
-    "Each tap scrubs on this device. Nothing is sent yet.",
-    "Clear them all, then draft a patient sheet.",
-  ];
 
   return (
     <div className="how">
@@ -186,22 +260,20 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
         </li>
         <li className={done && !sheetOpen ? "active" : undefined}>
           <span className="how-step-n">2</span>
-          Draft a short sheet
+          Review and reclassify
         </li>
         <li className={sheetOpen ? "active" : undefined}>
           <span className="how-step-n">3</span>
-          Put names back on-device
+          Draft, then put names back
         </li>
       </ol>
 
       <section className="how-stage" aria-live="polite">
+        <p className={hintOut ? "how-hint how-hint-out" : "how-hint"}>
+          {hints[stepHint % hints.length]}
+        </p>
         {!sheetOpen ? (
           <>
-            <p className="how-hint">
-              {done
-                ? "Nice — placeholders only. Draft the sheet when you’re ready."
-                : hints[stepHint]}
-            </p>
             <pre className="how-note">
               {DEMO.map((seg, i) => {
                 if (seg.kind === "text") {
@@ -233,10 +305,7 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
             </pre>
             <div className="how-stage-actions">
               {!done ? (
-                <>
-                  <p className="how-count">
-                    {left} left to scrub
-                  </p>
+                <div className="how-scrub-stack">
                   <button
                     type="button"
                     className="btn btn-ghost how-scrub-all"
@@ -251,7 +320,10 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
                     />
                     Scrub all
                   </button>
-                </>
+                  <p className="how-count">
+                    {left} left to scrub
+                  </p>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -266,26 +338,17 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
           </>
         ) : (
           <>
-            <p className="how-hint">
-              The server only saw placeholders. Preen puts the real values back
-              on your device before you save.
-            </p>
-            <pre className="how-note how-sheet">
-              {SHEET.split(/(\[[A-Z]+_\d+\])/g).map((part, i) =>
-                /^\[[A-Z]+_\d+\]$/.test(part) ? (
-                  <mark key={i} className="how-token how-token-live">
-                    {part === "[NAME_1]"
-                      ? "Chidinma Okafor"
-                      : part === "[NAME_2]"
-                        ? "Marcus Delacroix-Hall"
-                        : part}
-                  </mark>
-                ) : (
-                  <span key={i}>{part}</span>
-                ),
-              )}
-            </pre>
+            {renderRehydratedSheet(SHEET_SCRUBBED, DEMO_MAP)}
             <div className="how-stage-actions">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={pdfBusy}
+                onClick={() => void openSamplePdf()}
+              >
+                <FileText size={18} strokeWidth={2} aria-hidden />
+                {pdfBusy ? "Opening…" : "View sample PDF"}
+              </button>
               <button
                 type="button"
                 className="btn-text"
@@ -300,7 +363,7 @@ function HowItWorks({ onBack, onLogin, signedIn = false }: Props) {
 
       {!signedIn && onLogin && (
         <div className="how-cta">
-          <button type="button" className="btn" onClick={onLogin}>
+          <button type="button" className="btn btn-ghost" onClick={onLogin}>
             <User className="icon-user" size={16} strokeWidth={2} aria-hidden />
             Log in to try it for real
           </button>
