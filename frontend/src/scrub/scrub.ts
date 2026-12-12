@@ -319,3 +319,75 @@ export function clearScrubState(): void {
 export function rehydrate(text: string, map: PlaceholderMap): string {
   return text.replace(/\[[A-Z]+_\d+\]/g, (token) => map[token] ?? token);
 }
+
+export const REDACT_LABELS = [
+  "NAME",
+  "DATE",
+  "PHONE",
+  "EMAIL",
+  "SSN",
+  "MRN",
+  "INS",
+  "ADDR",
+  "OTHER",
+] as const;
+
+export type RedactLabel = (typeof REDACT_LABELS)[number];
+
+const TOKEN_RE = /\[[A-Z]+_\d+\]/g;
+
+function tokenOverlaps(
+  scrubbed: string,
+  start: number,
+  end: number,
+): boolean {
+  TOKEN_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = TOKEN_RE.exec(scrubbed))) {
+    const t0 = m.index;
+    const t1 = t0 + m[0].length;
+    if (t0 < end && t1 > start) return true;
+  }
+  return false;
+}
+
+function allocToken(
+  map: PlaceholderMap,
+  label: string,
+  value: string,
+): string {
+  for (const [tok, v] of Object.entries(map)) {
+    if (v === value && tok.startsWith(`[${label}_`)) return tok;
+  }
+  let n = 1;
+  while (`[${label}_${n}]` in map) n += 1;
+  return `[${label}_${n}]`;
+}
+
+/** Put a placeholder back to its original value in scrubbed text. */
+export function restoreToken(state: ScrubState, token: string): ScrubState {
+  const value = state.map[token];
+  if (value === undefined) return state;
+  const scrubbed = state.scrubbed.split(token).join(value);
+  const map = { ...state.map };
+  delete map[token];
+  return { raw: state.raw, scrubbed, map };
+}
+
+/** Redact a character span in scrubbed text as [LABEL_n]. */
+export function redactSpan(
+  state: ScrubState,
+  start: number,
+  end: number,
+  label: string,
+): ScrubState {
+  if (start < 0 || end > state.scrubbed.length || start >= end) return state;
+  const value = state.scrubbed.slice(start, end);
+  if (!value.trim()) return state;
+  if (tokenOverlaps(state.scrubbed, start, end)) return state;
+  const token = allocToken(state.map, label, value);
+  const map = { ...state.map, [token]: value };
+  const scrubbed =
+    state.scrubbed.slice(0, start) + token + state.scrubbed.slice(end);
+  return { raw: state.raw, scrubbed, map };
+}
