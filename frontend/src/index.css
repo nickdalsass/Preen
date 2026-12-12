@@ -162,6 +162,18 @@ body {
   gap: 1.35rem;
 }
 
+.ner-load-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(2px);
+}
+
 .ner-load {
   position: relative;
   z-index: 1;
@@ -204,6 +216,22 @@ body {
   color: var(--muted);
   font-size: 1.05rem;
   font-weight: 500;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease;
+}
+
+.ner-load-msg-out {
+  opacity: 0;
+  transform: translateY(0.2em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ner-load-msg {
+    transition: none;
+  }
 }
 
 .logo {
@@ -823,7 +851,7 @@ body {
   background: var(--bg);
   resize: vertical;
   line-height: 1.45;
-  min-height: calc(13.35lh + 1.5rem);
+  min-height: calc(11.35lh + 1.5rem);
 }
 
 .scrub-input:focus {
@@ -902,13 +930,52 @@ body {
 }
 
 .scrub-gen-actions {
-  margin-top: 1.35rem;
+  margin-top: 1.5rem;
+}
+
+.scrub-gen-btn {
+  gap: 0.5rem;
+  border-color: color-mix(in srgb, var(--soap) 72%, var(--ink));
+  background: var(--soap);
+  color: #fff;
+  padding: 0.85rem 1.65rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 12%, transparent);
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.scrub-gen-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--soap) 82%, var(--ink));
+  border-color: color-mix(in srgb, var(--soap) 55%, var(--ink));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--soap) 35%, transparent);
+}
+
+.scrub-gen-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.scrub-gen-icon {
+  flex-shrink: 0;
+  color: var(--chick);
+  transition: transform 0.2s ease;
+}
+
+.scrub-gen-btn:hover:not(:disabled) .scrub-gen-icon {
+  transform: rotate(-8deg) scale(1.08);
 }
 
 .scrub-gen-error {
   margin: 0.75rem 0 0;
   color: var(--cross);
   font-size: 0.92rem;
+  text-align: center;
 }
 
 .admin-title {

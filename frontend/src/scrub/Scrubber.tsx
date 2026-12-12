@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import { Eraser, FileText, FileUp, Sparkles } from "lucide-react";
+import NerLoading, { GENERATE_MESSAGES } from "../ner/NerLoading";
 import { analyzeNer, getNerStatus, subscribeNer, type NerStatus } from "../ner/ner";
 import { loadNextSample } from "./fixture";
 import {
@@ -103,7 +104,8 @@ function Scrubber() {
   const [soaping, setSoaping] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [generated, setGenerated] = useState<string | null>(null);
+  const [genReady, setGenReady] = useState(false);
+  const [genOverlay, setGenOverlay] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
 
@@ -112,9 +114,11 @@ function Scrubber() {
   }, []);
 
   function clearGenerated() {
-    setGenerated(null);
     setSheet(null);
     setGenError(null);
+    setGenOverlay(false);
+    setGenReady(false);
+    setGenerating(false);
   }
 
   function persistDraft(text: string, next: ScrubState | null) {
@@ -183,8 +187,10 @@ function Scrubber() {
   }
 
   async function applyGenerate() {
-    if (!result?.scrubbed || generating || busy) return;
+    if (!result?.scrubbed || generating || busy || genOverlay) return;
     setGenerating(true);
+    setGenOverlay(true);
+    setGenReady(false);
     setGenError(null);
     try {
       const res = await fetch("/api/generate", {
@@ -203,31 +209,45 @@ function Scrubber() {
         );
       }
       if (!data.generated) throw new Error("Generate failed");
-      setGenerated(data.generated);
       setSheet(rehydrate(data.generated, result.map));
-      const el = document.getElementById("scrub-sheet");
-      if (el) {
-        const reduceMotion = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
-        if (reduceMotion) el.scrollIntoView({ behavior: "auto", block: "start" });
-        else await smoothScrollTo(el, SCROLL_MS);
-      }
+      setGenReady(true);
     } catch (err) {
       console.error(err);
       setGenError(err instanceof Error ? err.message : "Generate failed");
-      setGenerated(null);
       setSheet(null);
-    } finally {
+      setGenOverlay(false);
+      setGenReady(false);
       setGenerating(false);
     }
   }
 
+  async function finishGenerate() {
+    setGenOverlay(false);
+    setGenReady(false);
+    setGenerating(false);
+    const el = document.getElementById("scrub-sheet");
+    if (!el) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduceMotion) el.scrollIntoView({ behavior: "auto", block: "start" });
+    else await smoothScrollTo(el, SCROLL_MS);
+  }
+
   const canScrub = nerStatus === "ready" && !!raw.trim() && !busy;
-  const canGenerate = !!result?.scrubbed && !generating && !busy;
+  const canGenerate = !!result?.scrubbed && !generating && !busy && !genOverlay;
 
   return (
     <section className="scrub">
+      {genOverlay && (
+        <NerLoading
+          overlay
+          title="Drafting…"
+          messages={GENERATE_MESSAGES}
+          modelReady={genReady}
+          onComplete={() => void finishGenerate()}
+        />
+      )}
       {soaping && (
         <div className="soap-fly" aria-hidden="true">
           {SOAP_BUBBLES.map((b, i) => (
@@ -299,7 +319,7 @@ function Scrubber() {
           className="scrub-input"
           value={raw}
           onChange={(e) => persistDraft(e.target.value, null)}
-          rows={13}
+          rows={11}
           placeholder="Paste discharge text…"
         />
       </label>
@@ -374,12 +394,17 @@ function Scrubber() {
           <div className="scrub-actions scrub-gen-actions">
             <button
               type="button"
-              className="btn btn-ghost"
+              className="btn scrub-gen-btn"
               disabled={!canGenerate}
               onClick={() => void applyGenerate()}
             >
-              <Sparkles size={18} strokeWidth={2} aria-hidden />
-              {generating ? "Generating…" : "Generate"}
+              <Sparkles
+                className="scrub-gen-icon"
+                size={18}
+                strokeWidth={2.25}
+                aria-hidden
+              />
+              {generating ? "Drafting…" : "Generate"}
             </button>
           </div>
           {genError && <p className="scrub-gen-error">{genError}</p>}
@@ -395,14 +420,6 @@ function Scrubber() {
             Placeholders put back on this device. Read before you rely on it.
           </p>
           <pre className="scrub-out">{sheet}</pre>
-          {generated && generated !== sheet && (
-            <>
-              <h3 className="scrub-heading">As returned (still scrubbed)</h3>
-              <pre className="scrub-out">
-                {highlightScrubbed(generated)}
-              </pre>
-            </>
-          )}
         </>
       )}
     </section>
