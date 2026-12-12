@@ -13,11 +13,21 @@ PHONE_RE = re.compile(
 )
 
 SYSTEM = (
-    "You rewrite scrubbed hospital discharge notes into a short patient sheet. "
-    "Keep every [LABEL_n] placeholder exactly as written — never invent real names, "
-    "phones, emails, SSNs, or addresses. Use these headings only:\n"
+    "Write a very short patient sheet from the scrubbed discharge note. "
+    "Keep every [LABEL_n] placeholder exactly as written — never invent identifiers. "
+    "Start with ## Summary. Do not echo the note or restate the task. "
+    "Only these headings, in order:\n"
     "## Summary\n## Medications\n## Follow-up\n## Warning signs\n"
-    "Be concise. If a section has nothing useful, write 'None noted.'"
+    "Hard limits: Summary = 1 short sentence. "
+    "Each other section = at most 3 short bullets (or 'None noted'). "
+    "No intro, no closing, no extra sections."
+)
+
+# Model sometimes echoes the user prompt; strip that preamble.
+ECHO_RE = re.compile(
+    r"^(?:re-?writ(?:e|ten|ing)|here(?:'s| is)|patient sheet)"
+    r"[^\n]*scrubbed[^\n]*\n+",
+    re.I,
 )
 
 
@@ -26,6 +36,17 @@ def reject_raw_pii(text: str) -> None:
         raise HTTPException(
             400, "scrubbed text still looks like it contains SSN or phone"
         )
+
+
+def clean_output(text: str) -> str:
+    out = text.strip()
+    out = ECHO_RE.sub("", out, count=1).strip()
+    # Drop a lone lead-in line that isn't a heading.
+    lines = out.splitlines()
+    if lines and not lines[0].lstrip().startswith("#"):
+        if re.search(r"rewrite|scrubbed discharge|patient sheet", lines[0], re.I):
+            out = "\n".join(lines[1:]).lstrip()
+    return out.strip()
 
 
 def call_vllm(scrubbed: str) -> str:
@@ -40,11 +61,11 @@ def call_vllm(scrubbed: str) -> str:
                 {"role": "system", "content": SYSTEM},
                 {
                     "role": "user",
-                    "content": "Rewrite this scrubbed discharge note:\n\n" + scrubbed,
+                    "content": "Discharge note:\n\n" + scrubbed,
                 },
             ],
-            "max_tokens": 512,
-            "temperature": 0.2,
+            "max_tokens": 220,
+            "temperature": 0.1,
         }
     ).encode()
     req = urllib.request.Request(
@@ -68,4 +89,7 @@ def call_vllm(scrubbed: str) -> str:
         raise HTTPException(502, "vLLM returned an unexpected response") from e
     if not isinstance(text, str) or not text.strip():
         raise HTTPException(502, "vLLM returned empty output")
-    return text.strip()
+    cleaned = clean_output(text)
+    if not cleaned:
+        raise HTTPException(502, "vLLM returned empty output")
+    return cleaned
