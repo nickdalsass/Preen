@@ -20,7 +20,7 @@ services:
       - --dtype
       - float32
       - --max-model-len
-      - "1024"
+      - "2048"
       - --max-num-seqs
       - "1"
       - --enforce-eager
@@ -54,6 +54,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET}
       VLLM_BASE_URL: ${VLLM_BASE_URL:-http://vllm:8000/v1}
       VLLM_MODEL: ${VLLM_MODEL:-HuggingFaceTB/SmolLM2-360M-Instruct}
+      VLLM_MAX_MODEL_LEN: ${VLLM_MAX_MODEL_LEN:-2048}
     depends_on:
       - mysql
       - vllm
