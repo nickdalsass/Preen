@@ -1,4 +1,6 @@
+![Project Logo](frontend/public/preen-logo.png)
 # Preen
+
 
 This project was inspired by some work I saw done this summer involving scrubbing sensitive health data. The way we did this was by sending the images directly to an (Anthropic) model which scrubbed patient data out of the images. I thought I would attempt a different approach at a smaller scale by utilizing a local model running in the client's *browser* to scrape *sensitive* (obviously mock) data from a plain text file. 
 
