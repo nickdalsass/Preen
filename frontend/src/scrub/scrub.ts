@@ -285,10 +285,6 @@ function applyHits(raw: string, chosen: Hit[]): ScrubState {
   return { raw, scrubbed: out, map };
 }
 
-export function scrubText(raw: string): ScrubState {
-  return applyHits(raw, mergeHits(regexHits(raw), []));
-}
-
 export function scrubTextWithNer(raw: string, nerHits: NerHit[]): ScrubState {
   return applyHits(raw, mergeHits(regexHits(raw), nerHitsToScrub(raw, nerHits)));
 }
@@ -331,8 +327,6 @@ export const REDACT_LABELS = [
   "ADDR",
   "OTHER",
 ] as const;
-
-export type RedactLabel = (typeof REDACT_LABELS)[number];
 
 const TOKEN_RE = /\[[A-Z]+_\d+\]/g;
 

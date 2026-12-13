@@ -74,10 +74,6 @@ export function getNerStatus() {
   return status;
 }
 
-export function getNerError() {
-  return lastError;
-}
-
 export function subscribeNer(fn: StatusListener) {
   listeners.add(fn);
   fn(status, lastError);
