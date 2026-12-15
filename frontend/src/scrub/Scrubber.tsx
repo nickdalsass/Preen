@@ -137,7 +137,6 @@ function Scrubber() {
   const [genReady, setGenReady] = useState(false);
   const [genOverlay, setGenOverlay] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
-  const [scrubbedSheet, setScrubbedSheet] = useState<string | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [savingPdf, setSavingPdf] = useState(false);
   const [savingResult, setSavingResult] = useState(false);
@@ -220,7 +219,6 @@ function Scrubber() {
 
   function clearGenerated() {
     setSheet(null);
-    setScrubbedSheet(null);
     setSavedMsg(null);
     setGenError(null);
     setGenOverlay(false);
@@ -448,7 +446,6 @@ function Scrubber() {
         );
       }
       if (!data.generated) throw new Error("Generate failed");
-      setScrubbedSheet(data.generated);
       setSheet(rehydrate(data.generated, result.map));
       setSavedMsg(null);
       setGenReady(true);
@@ -456,7 +453,6 @@ function Scrubber() {
       console.error(err);
       setGenError(err instanceof Error ? err.message : "Generate failed");
       setSheet(null);
-      setScrubbedSheet(null);
       setGenOverlay(false);
       setGenReady(false);
       setGenerating(false);
@@ -490,7 +486,7 @@ function Scrubber() {
   }
 
   async function saveToAccount() {
-    if (!scrubbedSheet || savingResult) return;
+    if (!sheet || savingResult) return;
     setSavingResult(true);
     setSavedMsg(null);
     setGenError(null);
@@ -505,7 +501,7 @@ function Scrubber() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, content: scrubbedSheet }),
+        body: JSON.stringify({ title, content: sheet }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
@@ -824,7 +820,7 @@ function Scrubber() {
             <button
               type="button"
               className="btn"
-              disabled={savingResult || !scrubbedSheet}
+              disabled={savingResult || !sheet}
               onClick={() => void saveToAccount()}
             >
               <Save size={18} strokeWidth={2} aria-hidden />
@@ -847,7 +843,7 @@ function Scrubber() {
       <div className="scrub-saved">
         <h3 className="scrub-heading">Saved sheets</h3>
         <p className="scrub-map-note">
-          Stored scrubbed on the server so only your account can retrieve them.
+          Saved to your account in the private database.
         </p>
         {savedResults.length === 0 ? (
           <p className="scrub-map-note">No saved sheets yet.</p>

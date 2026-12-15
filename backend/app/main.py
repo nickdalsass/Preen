@@ -91,8 +91,6 @@ def create_result(
     title = body.title.strip()
     if not title:
         raise HTTPException(422, "title cannot be blank")
-    reject_raw_pii(title)
-    reject_raw_pii(body.content)
     with conn.cursor() as cur:
         cur.execute(
             "INSERT INTO saved_sheets (user_id, title, content) VALUES (%s, %s, %s)",
