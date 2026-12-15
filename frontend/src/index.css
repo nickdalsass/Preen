@@ -112,10 +112,11 @@ body {
 }
 
 .bubbles {
-  position: absolute;
+  position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
 }
 
 .bubble {
@@ -209,7 +210,7 @@ body {
 .how {
   position: relative;
   z-index: 1;
-  width: min(100%, 36rem);
+  width: min(100%, 46rem);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -250,7 +251,7 @@ body {
 
 .how-lead {
   margin: 0;
-  max-width: 26rem;
+  max-width: 34rem;
   color: var(--muted);
   font-size: 1.08rem;
   font-weight: 600;
@@ -262,9 +263,9 @@ body {
   margin: 0.25rem 0 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .how-steps li {
@@ -277,6 +278,7 @@ body {
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 600;
+  white-space: nowrap;
   transition:
     color 0.2s ease,
     border-color 0.2s ease,
@@ -1414,10 +1416,21 @@ body {
 /* No translateY — it flickers when the button sits near the viewport edge. */
 .scrub-save-actions .btn {
   gap: 0.45rem;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease;
 }
 
-.scrub-save-actions .btn:hover:not(:disabled) {
+.scrub-save-actions .btn:not(.btn-ghost):hover:not(:disabled) {
+  transform: none;
+  background: color-mix(in srgb, var(--ink) 84%, var(--soap));
+  border-color: color-mix(in srgb, var(--ink) 84%, var(--soap));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.scrub-save-actions .btn.btn-ghost:hover:not(:disabled) {
   transform: none;
   background: color-mix(in srgb, var(--line) 85%, var(--soap));
   border-color: color-mix(in srgb, var(--ink) 55%, var(--soap));
@@ -1481,12 +1494,32 @@ body {
 }
 
 .scrub-saved {
-  margin-top: 2rem;
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.scrub-saved-empty {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 .saved-item-title {
   text-align: left;
   font-weight: 600;
+}
+
+.saved-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.saved-item-action {
+  display: inline-flex;
+  align-items: center;
 }
 
 .scrub-saved-preview {

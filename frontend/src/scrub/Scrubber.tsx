@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, MouseEvent as ReactMouseEvent } from "react";
 import {
+  Check,
   Download,
   Eraser,
   FileText,
@@ -8,6 +9,7 @@ import {
   Pencil,
   Save,
   Sparkles,
+  Trash2,
   Undo2,
 } from "lucide-react";
 import NerLoading, { GENERATE_MESSAGES } from "../ner/NerLoading";
@@ -143,6 +145,9 @@ function Scrubber() {
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [savedResults, setSavedResults] = useState<SavedResult[]>([]);
   const [selectedSaved, setSelectedSaved] = useState<SavedResult | null>(null);
+  const [downloadingSavedId, setDownloadingSavedId] = useState<number | null>(
+    null,
+  );
   const [popover, setPopover] = useState<ReviewPopover | null>(null);
   const [pinnedMark, setPinnedMark] = useState<string | null>(null);
   const [reviewUndo, setReviewUndo] = useState<ScrubState | null>(null);
@@ -530,6 +535,19 @@ function Scrubber() {
     setSelectedSaved((prev) => (prev?.id === id ? null : prev));
   }
 
+  async function downloadSaved(item: SavedResult) {
+    if (downloadingSavedId !== null) return;
+    setDownloadingSavedId(item.id);
+    try {
+      await downloadPatientSheetPdf(item.content);
+    } catch (err) {
+      console.error(err);
+      setGenError(err instanceof Error ? err.message : "PDF save failed");
+    } finally {
+      setDownloadingSavedId(null);
+    }
+  }
+
   const canScrub = nerStatus === "ready" && !!raw.trim() && !busy;
   const canGenerate = !!result?.scrubbed && !generating && !busy && !genOverlay;
 
@@ -820,11 +838,20 @@ function Scrubber() {
             <button
               type="button"
               className="btn"
-              disabled={savingResult || !sheet}
+              disabled={savingResult || !sheet || !!savedMsg}
               onClick={() => void saveToAccount()}
             >
-              <Save size={18} strokeWidth={2} aria-hidden />
-              {savingResult ? "Saving…" : "Save to account"}
+              {savedMsg ? (
+                <>
+                  <Check size={18} strokeWidth={2.25} aria-hidden />
+                  Saved
+                </>
+              ) : (
+                <>
+                  <Save size={18} strokeWidth={2} aria-hidden />
+                  {savingResult ? "Saving…" : "Save to account"}
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -836,17 +863,13 @@ function Scrubber() {
               {savingPdf ? "Saving PDF…" : "Save PDF"}
             </button>
           </div>
-          {savedMsg && <p className="scrub-map-note">{savedMsg}</p>}
         </>
       )}
 
       <div className="scrub-saved">
         <h3 className="scrub-heading">Saved sheets</h3>
-        <p className="scrub-map-note">
-          Saved to your account in the private database.
-        </p>
         {savedResults.length === 0 ? (
-          <p className="scrub-map-note">No saved sheets yet.</p>
+          <p className="scrub-saved-empty">No saved sheets yet.</p>
         ) : (
           <ul className="user-list">
             {savedResults.map((item) => (
@@ -862,13 +885,27 @@ function Scrubber() {
                 >
                   {item.title}
                 </button>
-                <button
-                  type="button"
-                  className="btn-text"
-                  onClick={() => void deleteSaved(item.id)}
-                >
-                  Delete
-                </button>
+                <div className="saved-item-actions">
+                  <button
+                    type="button"
+                    className="btn-text saved-item-action"
+                    aria-label={`Download ${item.title} as PDF`}
+                    title="Download PDF"
+                    disabled={downloadingSavedId === item.id}
+                    onClick={() => void downloadSaved(item)}
+                  >
+                    <Download size={16} strokeWidth={2} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-text saved-item-action"
+                    aria-label={`Delete ${item.title}`}
+                    title="Delete"
+                    onClick={() => void deleteSaved(item.id)}
+                  >
+                    <Trash2 size={16} strokeWidth={2} aria-hidden />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
