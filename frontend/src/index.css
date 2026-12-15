@@ -1479,3 +1479,16 @@ body {
   font-style: normal;
   font-weight: 500;
 }
+
+.scrub-saved {
+  margin-top: 2rem;
+}
+
+.saved-item-title {
+  text-align: left;
+  font-weight: 600;
+}
+
+.scrub-saved-preview {
+  margin-top: 1rem;
+}

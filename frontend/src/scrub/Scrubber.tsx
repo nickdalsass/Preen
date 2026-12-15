@@ -6,6 +6,7 @@ import {
   FileText,
   FileUp,
   Pencil,
+  Save,
   Sparkles,
   Undo2,
 } from "lucide-react";
@@ -29,6 +30,13 @@ import {
 type ReviewPopover =
   | { kind: "restore"; token: string; top: number; left: number }
   | { kind: "redact"; start: number; end: number; top: number; left: number };
+
+type SavedResult = {
+  id: number;
+  title: string;
+  content: string;
+  created_at: string;
+};
 
 function selectionOffsets(
   root: HTMLElement,
@@ -129,8 +137,13 @@ function Scrubber() {
   const [genReady, setGenReady] = useState(false);
   const [genOverlay, setGenOverlay] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [scrubbedSheet, setScrubbedSheet] = useState<string | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [savingPdf, setSavingPdf] = useState(false);
+  const [savingResult, setSavingResult] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [savedResults, setSavedResults] = useState<SavedResult[]>([]);
+  const [selectedSaved, setSelectedSaved] = useState<SavedResult | null>(null);
   const [popover, setPopover] = useState<ReviewPopover | null>(null);
   const [pinnedMark, setPinnedMark] = useState<string | null>(null);
   const [reviewUndo, setReviewUndo] = useState<ScrubState | null>(null);
@@ -139,6 +152,13 @@ function Scrubber() {
 
   useEffect(() => {
     return subscribeNer((s) => setNerStatus(s));
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/results", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: SavedResult[]) => setSavedResults(rows))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -200,6 +220,8 @@ function Scrubber() {
 
   function clearGenerated() {
     setSheet(null);
+    setScrubbedSheet(null);
+    setSavedMsg(null);
     setGenError(null);
     setGenOverlay(false);
     setGenReady(false);
@@ -426,12 +448,15 @@ function Scrubber() {
         );
       }
       if (!data.generated) throw new Error("Generate failed");
+      setScrubbedSheet(data.generated);
       setSheet(rehydrate(data.generated, result.map));
+      setSavedMsg(null);
       setGenReady(true);
     } catch (err) {
       console.error(err);
       setGenError(err instanceof Error ? err.message : "Generate failed");
       setSheet(null);
+      setScrubbedSheet(null);
       setGenOverlay(false);
       setGenReady(false);
       setGenerating(false);
@@ -462,6 +487,51 @@ function Scrubber() {
     } finally {
       setSavingPdf(false);
     }
+  }
+
+  async function saveToAccount() {
+    if (!scrubbedSheet || savingResult) return;
+    setSavingResult(true);
+    setSavedMsg(null);
+    setGenError(null);
+    const title = `Patient sheet — ${new Date().toLocaleString([], {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    })}`;
+    try {
+      const res = await fetch("/api/results", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content: scrubbedSheet }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          detail?: string;
+        } | null;
+        throw new Error(body?.detail || "Could not save sheet");
+      }
+      const created = (await res.json()) as SavedResult;
+      setSavedResults((prev) => [created, ...prev]);
+      setSavedMsg("Saved to account.");
+    } catch (err) {
+      console.error(err);
+      setGenError(err instanceof Error ? err.message : "Could not save sheet");
+    } finally {
+      setSavingResult(false);
+    }
+  }
+
+  async function deleteSaved(id: number) {
+    const res = await fetch(`/api/results/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    if (!res.ok) return;
+    setSavedResults((prev) => prev.filter((r) => r.id !== id));
+    setSelectedSaved((prev) => (prev?.id === id ? null : prev));
   }
 
   const canScrub = nerStatus === "ready" && !!raw.trim() && !busy;
@@ -753,6 +823,15 @@ function Scrubber() {
           <div className="scrub-actions scrub-save-actions">
             <button
               type="button"
+              className="btn"
+              disabled={savingResult || !scrubbedSheet}
+              onClick={() => void saveToAccount()}
+            >
+              <Save size={18} strokeWidth={2} aria-hidden />
+              {savingResult ? "Saving…" : "Save to account"}
+            </button>
+            <button
+              type="button"
               className="btn btn-ghost"
               disabled={savingPdf}
               onClick={() => void saveSheet()}
@@ -761,8 +840,49 @@ function Scrubber() {
               {savingPdf ? "Saving PDF…" : "Save PDF"}
             </button>
           </div>
+          {savedMsg && <p className="scrub-map-note">{savedMsg}</p>}
         </>
       )}
+
+      <div className="scrub-saved">
+        <h3 className="scrub-heading">Saved sheets</h3>
+        <p className="scrub-map-note">
+          Stored scrubbed on the server so only your account can retrieve them.
+        </p>
+        {savedResults.length === 0 ? (
+          <p className="scrub-map-note">No saved sheets yet.</p>
+        ) : (
+          <ul className="user-list">
+            {savedResults.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="btn-text saved-item-title"
+                  onClick={() =>
+                    setSelectedSaved((prev) =>
+                      prev?.id === item.id ? null : item,
+                    )
+                  }
+                >
+                  {item.title}
+                </button>
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={() => void deleteSaved(item.id)}
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {selectedSaved && (
+          <div className="scrub-saved-preview">
+            <pre className="scrub-out">{selectedSaved.content}</pre>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
