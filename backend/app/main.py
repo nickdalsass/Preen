@@ -45,6 +45,11 @@ class GenerateBody(BaseModel):
     scrubbed: str = Field(min_length=1, max_length=20000)
 
 
+class SaveResultBody(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    content: str = Field(min_length=1, max_length=20000)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -57,6 +62,85 @@ def generate(
 ):
     reject_raw_pii(body.scrubbed)
     return {"generated": call_vllm(body.scrubbed)}
+
+
+@app.get("/results")
+def list_results(
+    user: Annotated[dict, Depends(current_user)],
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, title, content, created_at
+            FROM saved_sheets
+            WHERE user_id = %s
+            ORDER BY created_at DESC, id DESC
+            """,
+            (user["id"],),
+        )
+        return cur.fetchall()
+
+
+@app.post("/results", status_code=201)
+def create_result(
+    body: SaveResultBody,
+    user: Annotated[dict, Depends(current_user)],
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(422, "title cannot be blank")
+    reject_raw_pii(title)
+    reject_raw_pii(body.content)
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO saved_sheets (user_id, title, content) VALUES (%s, %s, %s)",
+            (user["id"], title, body.content),
+        )
+        rid = cur.lastrowid
+        cur.execute(
+            "SELECT id, title, content, created_at FROM saved_sheets WHERE id = %s",
+            (rid,),
+        )
+        return cur.fetchone()
+
+
+@app.get("/results/{result_id}")
+def get_result(
+    result_id: int,
+    user: Annotated[dict, Depends(current_user)],
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, title, content, created_at
+            FROM saved_sheets
+            WHERE id = %s AND user_id = %s
+            """,
+            (result_id, user["id"]),
+        )
+        row = cur.fetchone()
+    if not row:
+        raise HTTPException(404, "result not found")
+    return row
+
+
+@app.delete("/results/{result_id}")
+def delete_result(
+    result_id: int,
+    user: Annotated[dict, Depends(current_user)],
+    conn: Annotated[Connection, Depends(get_db)],
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            "DELETE FROM saved_sheets WHERE id = %s AND user_id = %s",
+            (result_id, user["id"]),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(404, "result not found")
+    return {"ok": True}
 
 
 @app.post("/login")
