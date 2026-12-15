@@ -9,6 +9,16 @@ from app.database import connect, init_db
 
 def main() -> None:
     init_db()
+    conn = connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM users WHERE role = 'admin' LIMIT 1")
+            if cur.fetchone():
+                print("An admin account already exists.", file=sys.stderr)
+                sys.exit(1)
+    finally:
+        conn.close()
+
     email = input("Admin email: ").strip().lower()
     if not email or "@" not in email:
         print("Need a valid email", file=sys.stderr)

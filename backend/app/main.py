@@ -35,11 +35,6 @@ class LoginBody(BaseModel):
     password: str = Field(min_length=1)
 
 
-class SignupBody(BaseModel):
-    email: str = Field(min_length=3)
-    password: str = Field(min_length=8)
-
-
 class CreateUserBody(BaseModel):
     email: str = Field(min_length=3)
     password: str = Field(min_length=8)
@@ -62,27 +57,6 @@ def generate(
 ):
     reject_raw_pii(body.scrubbed)
     return {"generated": call_vllm(body.scrubbed)}
-
-
-@app.post("/signup")
-def signup(
-    body: SignupBody,
-    response: Response,
-    conn: Annotated[Connection, Depends(get_db)],
-):
-    email = body.email.lower()
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                "INSERT INTO users (email, password_hash, role) VALUES (%s, %s, 'user')",
-                (email, hash_password(body.password)),
-            )
-            uid = cur.lastrowid
-    except IntegrityError:
-        raise HTTPException(409, "email already exists")
-    sid = create_session(conn, uid)
-    set_session_cookie(response, sid)
-    return {"id": uid, "email": email, "role": "user"}
 
 
 @app.post("/login")

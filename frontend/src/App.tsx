@@ -32,7 +32,7 @@ const bubbles = [
 
 function viewFromHash(): "home" | "auth" | "about" {
   const hash = window.location.hash.slice(1);
-  if (hash === "login" || hash === "signup") return "auth";
+  if (hash === "login") return "auth";
   if (hash === "about" || hash === "how") return "about";
   return "home";
 }
