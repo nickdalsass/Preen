@@ -158,12 +158,25 @@ docker compose down -v         # stop and also delete db volume
 
 **scrubbing happens in the browser, not on the server.**
 
-The server only ever receives placeholders, so a database leak or a compromised log file does not expose the original identifiers. The cost is that the server cannot verify that a client actually scrubbed anything. A modified client could send raw text, so the scrubber protects honest users and is not an access-control boundary. As a second layer the server rejects input that matches obvious SSN or phone patterns. I'll have to think more about this.
+During generation, the server and vLLM only ever receive placeholders, so inference logs never see raw patient identifiers. The cost is that the server cannot verify that a client actually scrubbed anything. A modified client could send raw text, so the scrubber protects honest users and is not an access-control boundary. As a second layer the server rejects input that matches obvious SSN or phone patterns. When a user explicitly clicks Save, the browser sends the rehydrated sheet to `POST /api/results` (`saved_sheets`) so they can retrieve a readable sheet across sessions and devices—trading zero-PII DB storage for usability.
 
-**If many requests arrived at once:** I'll likely just have vLLM limit throughput first, since it's CPU-bound on a small instance and handles one batch of generation at a time while the app and database wait.
+**If many requests arrived at once:** CPU vLLM would choke first—it's pinned to 2 vCPUs (`m7i-flex.large`) and one sequence at a time (`max-num-seqs=1`), so requests would queue behind inference while nginx, FastAPI, and MySQL sit mostly idle.
+
+## deployment checks & measurement
+
+Deployed on AWS (`us-east-1`) in a custom VPC (`10.0.0.0/16`): public `Final-Edge` (`t3.small`, nginx `:80`) + private `Final-App` (`m7i-flex.large`, FastAPI `:8000`, MySQL 8.4, CPU vLLM, no public IP) with `Final-NAT-GW` for outbound image/weight pulls.
+
+- `GET /` → `200 OK`; `GET /api/health` → `{"status":"ok"}`.
+- Direct requests to `10.0.2.66:8000` from outside the VPC timed out (blocked).
+- Unauthenticated `/api/generate` and `/api/results` fail (`401`); regular users get `403` on user management; saved sheets survive container restarts; deleting a user invalidates their session and blocks login (`401`).
+- **Measurement:** `HuggingFaceTB/SmolLM2-360M-Instruct` on 2 vCPUs (`OMP_NUM_THREADS=2`) ran at ~6.8 tokens/s, taking ~30–39s end-to-end for `POST /api/generate` (raised nginx `proxy_read_timeout` to `300s` to avoid `504` timeouts).
 
 ## limitations
 
 A 360M-parameter model is still small. It follows a fixed format reasonably well but can drop or invent details, so the output is a draft that a person has to read before relying on it.
 Regex and NER miss things, especially unusual names and loosely formatted dates. That is why there is a review step.
-Where the placeholder mapping is kept (browser only, so it does not follow the user to another device) is a deliberate trade-off.
+Raw input and the placeholder mapping stay in the browser; only the final saved sheet is persisted in MySQL.
+
+## ai use
+
+Used AI coding/deployment assistants to help build and polish the UI, debug OpenMed WASM/HTTP compatibility, configure the AWS VPC/EC2 deployment, and draft documentation.
